@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dumping Detail KMS 2026-27 — 3-Stage Workflow</title>
+  <title>Dumping Detail KMS 2026-27 — Secure Portal</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- SheetJS for Excel/CSV Export -->
@@ -21,637 +21,727 @@
 </head>
 <body class="text-slate-800">
 
-  <!-- Top Header -->
-  <header class="bg-blue-950 text-white shadow-md sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="bg-blue-800 p-2 rounded-lg">
-          <i data-lucide="warehouse" class="w-6 h-6 text-amber-300"></i>
+  <!-- ==================== LOGIN SCREEN (SHOWN BEFORE AUTH) ==================== -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-950 via-blue-900 to-slate-900 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 space-y-6 border border-slate-200">
+      <div class="text-center space-y-2">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-900 text-amber-300 shadow-md mx-auto">
+          <i data-lucide="shield-check" class="w-8 h-8"></i>
         </div>
+        <h1 class="text-xl font-bold text-slate-900">Dumping Detail KMS 2026-27</h1>
+        <p class="text-xs text-slate-500">Authorized Staff &amp; Admin Login</p>
+      </div>
+
+      <!-- Login Error Message -->
+      <div id="loginErrorBox" class="hidden p-3 rounded-lg bg-red-50 border border-red-300 text-red-800 text-xs font-medium"></div>
+
+      <form id="loginForm" class="space-y-4">
         <div>
-          <h1 class="text-lg font-bold tracking-tight">Dumping Detail KMS 2026-27</h1>
-          <p class="text-xs text-blue-200">Stage 1: Challan &rarr; Stage 2: Physical Dumping &rarr; Stage 3: Final Weight &amp; QC Analysis</p>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Email ID *</label>
+          <input type="email" id="loginEmail" required placeholder="user@example.com" autocomplete="username"
+            class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Password *</label>
+          <div class="relative">
+            <input type="password" id="loginPassword" required placeholder="Enter password" autocomplete="current-password"
+              class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm pr-16 focus:ring-2 focus:ring-blue-600 focus:outline-none" />
+            <button type="button" onclick="togglePasswordVisibility()" id="togglePwdBtn"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-blue-700 font-semibold hover:underline">
+              Show
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" id="loginSubmitBtn"
+          class="w-full bg-blue-800 hover:bg-blue-900 text-white font-semibold text-sm py-2.5 rounded-lg shadow transition flex items-center justify-center gap-2">
+          <i data-lucide="log-in" class="w-4 h-4"></i> Sign In to Portal
+        </button>
+      </form>
+
+      <!-- Local Demo Mode Notice (Shown only if Firebase keys are not pasted yet) -->
+      <div id="localAuthNotice" class="hidden pt-3 border-t border-slate-100 text-center space-y-2">
+        <p class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2">
+          Firebase keys not configured yet. Choose a role below to test in Local Demo Mode:
+        </p>
+        <div class="flex justify-center gap-3">
+          <button type="button" onclick="enterLocalDemoMode(true)" class="text-xs font-semibold bg-blue-50 text-blue-800 border border-blue-200 px-3 py-1.5 rounded-lg">
+            Demo as Admin
+          </button>
+          <button type="button" onclick="enterLocalDemoMode(false)" class="text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg">
+            Demo as Staff
+          </button>
         </div>
       </div>
-
-      <!-- Sync Status & Export Actions -->
-      <div class="flex items-center gap-2 flex-wrap">
-        <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40">
-          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-          Local Mode (Paste Firebase Keys)
-        </span>
-        <button type="button" onclick="exportData('xlsx')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
-          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Export Excel
-        </button>
-        <button type="button" onclick="exportData('csv')" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
-          <i data-lucide="download" class="w-4 h-4"></i> CSV
-        </button>
-      </div>
-    </div>
-
-    <!-- 3-Stage Navigation Tabs -->
-    <nav class="bg-white text-slate-600 border-b border-slate-200">
-      <div class="max-w-7xl mx-auto px-4 flex gap-5 overflow-x-auto text-xs sm:text-sm">
-        <button type="button" onclick="switchTab('stage1')" id="tab-stage1" class="py-3 px-1 whitespace-nowrap tab-active flex items-center gap-1.5">
-          <span class="bg-blue-100 text-blue-800 font-bold px-1.5 py-0.5 rounded text-[11px]">1</span>
-          Challan Entry
-        </button>
-        <button type="button" onclick="switchTab('stage2')" id="tab-stage2" class="py-3 px-1 whitespace-nowrap flex items-center gap-1.5">
-          <span class="bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded text-[11px]">2</span>
-          Pending Dumping
-          <span id="countStage2" class="ml-0.5 bg-sky-100 text-sky-800 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
-        </button>
-        <button type="button" onclick="switchTab('stage3')" id="tab-stage3" class="py-3 px-1 whitespace-nowrap flex items-center gap-1.5">
-          <span class="bg-purple-100 text-purple-800 font-bold px-1.5 py-0.5 rounded text-[11px]">3</span>
-          Final Weight &amp; QC Analysis
-          <span id="countStage3" class="ml-0.5 bg-amber-100 text-amber-800 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
-        </button>
-        <button type="button" onclick="switchTab('register')" id="tab-register" class="py-3 px-1 whitespace-nowrap flex items-center gap-1.5">
-          <i data-lucide="table" class="w-4 h-4"></i> Complete Register &amp; Reports
-        </button>
-        <button type="button" onclick="switchTab('masters')" id="tab-masters" class="py-3 px-1 whitespace-nowrap flex items-center gap-1.5">
-          <i data-lucide="settings-2" class="w-4 h-4"></i> Masters &amp; Rules
-        </button>
-      </div>
-    </nav>
-  </header>
-
-  <!-- Live On-Screen Status Banner -->
-  <div id="statusToast" class="hidden max-w-7xl mx-auto px-4 pt-4">
-    <div id="statusToastBox" class="p-3 rounded-lg border text-xs font-medium flex items-center justify-between gap-3">
-      <span id="statusToastMsg"></span>
-      <button type="button" onclick="document.getElementById('statusToast').classList.add('hidden')" class="underline font-bold">Dismiss</button>
     </div>
   </div>
 
-  <main class="max-w-7xl mx-auto px-4 py-6">
+  <!-- ==================== MAIN APPLICATION (HIDDEN UNTIL LOGGED IN) ==================== -->
+  <div id="appContainer" class="hidden">
 
-    <!-- ==================== STAGE 1: CHALLAN ENTRY ==================== -->
-    <section id="view-stage1" class="space-y-6">
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+    <!-- Top Header -->
+    <header class="bg-blue-950 text-white shadow-md sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="bg-blue-800 p-2 rounded-lg">
+            <i data-lucide="warehouse" class="w-6 h-6 text-amber-300"></i>
+          </div>
           <div>
-            <span class="text-[11px] font-bold uppercase tracking-wider text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded">Step 1 of 3</span>
-            <h2 class="text-base font-bold text-slate-800 mt-1" id="stage1Heading">Challan Arrival Entry</h2>
-            <p class="text-xs text-slate-500">Record Lot No., Challan Bags, Agency, Rice Mill, Truck No. (optional), and Challan Photo before physical dumping.</p>
-          </div>
-          <button type="button" onclick="resetStage1Form()" class="text-xs text-slate-500 hover:text-slate-800 underline">Clear Form</button>
-        </div>
-
-        <!-- Duplicate Lot Alert Banner -->
-        <div id="duplicateLotAlert" class="hidden mb-5 p-4 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-sm">
-          <div class="flex flex-wrap items-start justify-between gap-3">
-            <div class="space-y-1">
-              <div class="font-bold flex items-center gap-1.5 text-amber-800">
-                <i data-lucide="alert-triangle" class="w-4 h-4"></i>
-                Existing Record Found for Lot No.: <span id="dupLotNumberDisplay" class="underline"></span>
-              </div>
-              <p id="dupLotSummary" class="text-xs text-amber-800"></p>
-            </div>
-            <button type="button" id="loadDuplicateBtn" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
-              Edit Full Lot Record
-            </button>
+            <h1 class="text-lg font-bold tracking-tight">Dumping Detail KMS 2026-27</h1>
+            <p class="text-xs text-blue-200">Stage 1: Challan &rarr; Stage 2: Physical Dumping &rarr; Stage 3: Final Weight &amp; QC Analysis</p>
           </div>
         </div>
 
-        <form id="stage1Form" class="space-y-5">
-          <input type="hidden" id="editingDocId" value="" />
-
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Lot No. (Challan No.) *</label>
-              <input type="text" id="lotNumber" placeholder="e.g. LOT-2026-041" required oninput="checkDuplicateLot(this.value)"
-                class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm uppercase font-semibold focus:ring-2 focus:ring-blue-500 focus:outline-none" />
-            </div>
-
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Challan Bags *</label>
-              <input type="number" min="1" id="challanBags" placeholder="e.g. 580" required
-                class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-blue-500 focus:outline-none" />
-            </div>
-
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Truck Number</label>
-              <input type="text" id="truckNumber" placeholder="e.g. UP71 AT 4512 (Optional)"
-                class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm uppercase focus:ring-2 focus:ring-blue-500 focus:outline-none" />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Agency *</label>
-              <select id="agencySelect" required class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                <option value="">-- Select Agency --</option>
-              </select>
-            </div>
-
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Rice Mill *</label>
-              <select id="riceMillSelect" required class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                <option value="">-- Select Rice Mill --</option>
-              </select>
-            </div>
-
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Challan Photo</label>
-              <input type="file" id="challanPhotoInput" accept="image/*" onchange="previewChallanPhoto(event)"
-                class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border border-slate-300 rounded-lg" />
-              <div id="photoPreviewWrap" class="hidden mt-2 flex items-center gap-2">
-                <img id="photoPreviewImg" src="" alt="Challan Preview" class="h-12 w-12 object-cover rounded border" />
-                <span id="photoStatusText" class="text-xs text-slate-500">Photo attached</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="flex justify-end gap-3 pt-2">
-            <button type="submit" id="saveStage1Btn" class="bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm px-6 py-2.5 rounded-lg shadow-sm flex items-center gap-2 transition">
-              <i data-lucide="arrow-right-circle" class="w-4 h-4"></i> Save Challan &amp; Send to Physical Dumping
-            </button>
-          </div>
-        </form>
-      </div>
-    </section>
-
-    <!-- ==================== STAGE 2: PHYSICAL DUMPING ==================== -->
-    <section id="view-stage2" class="hidden space-y-6">
-      <div id="stage2FormCard" class="hidden bg-white rounded-xl shadow-md border-2 border-amber-400 p-6">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
-          <div>
-            <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100 px-2 py-0.5 rounded">Step 2 of 3 — Physical Check &amp; Stacking</span>
-            <h3 class="text-base font-bold text-slate-900 mt-1">
-              Physical Dumping Details for Lot: <span id="s2LotTitle" class="text-blue-700 underline"></span>
-            </h3>
-            <p id="s2LotMeta" class="text-xs text-slate-500 mt-0.5"></p>
-          </div>
-          <button type="button" onclick="closeStage2Form()" class="text-xs bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg font-medium">Cancel</button>
-        </div>
-
-        <form id="stage2Form" class="space-y-4">
-          <input type="hidden" id="s2DocId" value="" />
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Dumping Date *</label>
-              <input type="date" id="s2DumpingDate" required class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
-            </div>
-
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Stack Number *</label>
-              <input type="text" id="s2StackNumber" placeholder="e.g. G-04 / Stack-12" required
-                class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm uppercase font-semibold focus:ring-2 focus:ring-amber-500 focus:outline-none" />
-            </div>
-          </div>
-
-          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <label class="block text-xs font-bold text-slate-800">Gunny Crop &amp; Number of Bags *</label>
-                <p class="text-xs text-slate-500">Select one or more Gunny Crops found during physical check and enter bag counts for each.</p>
-              </div>
-              <div class="text-xs font-bold text-blue-900 bg-blue-100 px-3 py-1 rounded-full">
-                Dumped Bags Total: <span id="s2TotalBagsBadge">0</span>
-                <span class="text-slate-600 font-normal ml-1">(Challan: <span id="s2ChallanBagsRef">0</span>)</span>
-              </div>
-            </div>
-
-            <div class="flex flex-wrap gap-2.5 pt-1" id="gunnyCropCheckboxes">
-              <label class="inline-flex items-center gap-2 bg-white border border-slate-300 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer hover:border-blue-500">
-                <input type="checkbox" value="KMS 2026-27" class="gunny-crop-cb rounded text-blue-600" onchange="renderGunnyInputs()" />
-                KMS 2026-27
-              </label>
-              <label class="inline-flex items-center gap-2 bg-white border border-slate-300 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer hover:border-blue-500">
-                <input type="checkbox" value="RMS 2026-27" class="gunny-crop-cb rounded text-blue-600" onchange="renderGunnyInputs()" />
-                RMS 2026-27
-              </label>
-              <label class="inline-flex items-center gap-2 bg-white border border-slate-300 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer hover:border-blue-500">
-                <input type="checkbox" value="KMS 2025-26" class="gunny-crop-cb rounded text-blue-600" onchange="renderGunnyInputs()" />
-                KMS 2025-26
-              </label>
-              <label class="inline-flex items-center gap-2 bg-white border border-slate-300 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer hover:border-blue-500">
-                <input type="checkbox" value="RMS 2025-26" class="gunny-crop-cb rounded text-blue-600" onchange="renderGunnyInputs()" />
-                RMS 2025-26
-              </label>
-              <label class="inline-flex items-center gap-2 bg-white border border-slate-300 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer hover:border-blue-500">
-                <input type="checkbox" value="KMS 2024-25" class="gunny-crop-cb rounded text-blue-600" onchange="renderGunnyInputs()" />
-                KMS 2024-25
-              </label>
-              <label class="inline-flex items-center gap-2 bg-white border border-slate-300 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer hover:border-blue-500">
-                <input type="checkbox" value="RMS 2023-24" class="gunny-crop-cb rounded text-blue-600" onchange="renderGunnyInputs()" />
-                RMS 2023-24
-              </label>
-            </div>
-
-            <div id="dynamicGunnyCounts" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 pt-2"></div>
-          </div>
-
-          <div class="flex justify-end gap-3">
-            <button type="submit" id="saveStage2Btn" class="bg-amber-600 hover:bg-amber-700 text-white font-semibold text-sm px-6 py-2.5 rounded-lg shadow-sm flex items-center gap-2 transition">
-              <i data-lucide="check-circle" class="w-4 h-4"></i> Confirm Dumping &amp; Send to Final Weight / QC
-            </button>
-          </div>
-        </form>
-      </div>
-
-      <!-- Queue Table of Lots Pending Physical Dumping -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-        <div class="mb-4">
-          <h2 class="text-base font-bold text-slate-800">Lots Awaiting Physical Dumping (Stage 2)</h2>
-          <p class="text-xs text-slate-500">Click <b>Record Dumping</b> after physical inspection to enter Dumping Date, Stack Number, and Gunny Crop bag counts.</p>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
-                <th class="p-3">Lot No.</th>
-                <th class="p-3">Agency</th>
-                <th class="p-3">Rice Mill</th>
-                <th class="p-3">Truck Number</th>
-                <th class="p-3">Challan Bags</th>
-                <th class="p-3">Challan Photo</th>
-                <th class="p-3">Action</th>
-              </tr>
-            </thead>
-            <tbody id="stage2TableBody" class="divide-y divide-slate-200"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== STAGE 3: FINAL WEIGHT & QC ANALYSIS ==================== -->
-    <section id="view-stage3" class="hidden space-y-4">
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-        <div class="mb-4">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-purple-800 bg-purple-100 px-2 py-0.5 rounded">Step 3 of 3</span>
-          <h2 class="text-base font-bold text-slate-800 mt-1">Final Weight, Analysis Date, Result &amp; Moisture Entry</h2>
-          <p class="text-xs text-slate-500">Complete weighbridge and lab moisture analysis for dumped lots to finalize the entry.</p>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
-                <th class="p-3">Lot No. &amp; Dumping Date</th>
-                <th class="p-3">Mill / Agency</th>
-                <th class="p-3">Truck / Stack</th>
-                <th class="p-3">Gunny Breakdown</th>
-                <th class="p-3">Final Weight (Qtl) *</th>
-                <th class="p-3">Analysis Date *</th>
-                <th class="p-3">Moisture (%) *</th>
-                <th class="p-3">Result *</th>
-                <th class="p-3">Finalize</th>
-              </tr>
-            </thead>
-            <tbody id="stage3TableBody" class="divide-y divide-slate-200"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== COMPLETE REGISTER, DATE REPORT & SUMMARIES ==================== -->
-    <section id="view-register" class="hidden space-y-6">
-
-      <!-- Unified Full-Lot Edit Drawer -->
-      <div id="fullEditCard" class="hidden bg-white rounded-xl shadow-md border-2 border-blue-600 p-6">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3 mb-5">
-          <div>
-            <span class="text-[11px] font-bold uppercase tracking-wider text-blue-800 bg-blue-100 px-2 py-0.5 rounded">Unified Lot Editor — All 3 Stages</span>
-            <h3 class="text-base font-bold text-slate-900 mt-1">
-              Editing Complete Record for Lot: <span id="feLotTitle" class="text-blue-700 underline"></span>
-            </h3>
-          </div>
-          <button type="button" onclick="closeFullEditCard()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg font-semibold">
-            Close Editor
+        <!-- User Badge, Role Tag, Export & Logout -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="loggedInUserEmail">Signed In</span>
+            <span id="userRoleBadge" class="ml-1 px-1.5 py-0.2 rounded text-[10px] font-bold uppercase bg-amber-400 text-blue-950">Staff</span>
+          </span>
+          <button type="button" onclick="exportData('xlsx')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Excel
+          </button>
+          <button type="button" onclick="exportData('csv')" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
+            <i data-lucide="download" class="w-4 h-4"></i> CSV
+          </button>
+          <button type="button" onclick="handleLogout()" class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i> Logout
           </button>
         </div>
-
-        <form id="fullEditForm" class="space-y-5">
-          <input type="hidden" id="feDocId" value="" />
-
-          <!-- Section A: Stage 1 Challan Fields -->
-          <div class="bg-sky-50/60 border border-sky-200 rounded-xl p-4 space-y-3">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-sky-900">Stage 1 — Challan Details</h4>
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Lot No. *</label>
-                <input type="text" id="feLotNumber" required class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs uppercase font-bold bg-white" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Challan Bags *</label>
-                <input type="number" min="1" id="feChallanBags" required class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Agency *</label>
-                <select id="feAgency" required class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white"></select>
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Rice Mill *</label>
-                <select id="feRiceMill" required class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white"></select>
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Truck Number</label>
-                <input type="text" id="feTruckNumber" placeholder="Optional" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs uppercase bg-white" />
-              </div>
-            </div>
-            <div class="flex flex-wrap items-center gap-4 pt-1">
-              <div class="flex-1 min-w-[220px]">
-                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Replace Challan Photo (Optional)</label>
-                <input type="file" id="fePhotoInput" accept="image/*" onchange="previewFullEditPhoto(event)"
-                  class="w-full text-xs text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-blue-100 file:text-blue-800 border border-slate-300 rounded-lg bg-white" />
-              </div>
-              <div id="fePhotoPreviewWrap" class="hidden flex items-center gap-2">
-                <img id="fePhotoPreviewImg" src="" alt="Challan" class="h-11 w-11 object-cover rounded border" />
-                <span id="fePhotoStatus" class="text-xs text-slate-600">Current photo</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Section B: Stage 2 Physical Dumping Fields -->
-          <div class="bg-amber-50/60 border border-amber-200 rounded-xl p-4 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h4 class="text-xs font-bold uppercase tracking-wider text-amber-900">Stage 2 — Physical Dumping &amp; Gunny Crop</h4>
-              <span class="text-xs font-bold text-blue-900 bg-blue-100 px-2.5 py-0.5 rounded-full">
-                Dumped Bags Total: <span id="feTotalBagsBadge">0</span>
-              </span>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Dumping Date</label>
-                <input type="date" id="feDumpingDate" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Stack Number</label>
-                <input type="text" id="feStackNumber" placeholder="e.g. G-04 / Stack-12" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs uppercase font-semibold bg-white" />
-              </div>
-            </div>
-
-            <div class="flex flex-wrap gap-2 pt-1" id="feGunnyCheckboxes">
-              <label class="inline-flex items-center gap-1.5 bg-white border border-slate-300 px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
-                <input type="checkbox" value="KMS 2026-27" class="fe-gunny-cb rounded text-blue-600" onchange="renderFullEditGunnyInputs()" /> KMS 2026-27
-              </label>
-              <label class="inline-flex items-center gap-1.5 bg-white border border-slate-300 px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
-                <input type="checkbox" value="RMS 2026-27" class="fe-gunny-cb rounded text-blue-600" onchange="renderFullEditGunnyInputs()" /> RMS 2026-27
-              </label>
-              <label class="inline-flex items-center gap-1.5 bg-white border border-slate-300 px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
-                <input type="checkbox" value="KMS 2025-26" class="fe-gunny-cb rounded text-blue-600" onchange="renderFullEditGunnyInputs()" /> KMS 2025-26
-              </label>
-              <label class="inline-flex items-center gap-1.5 bg-white border border-slate-300 px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
-                <input type="checkbox" value="RMS 2025-26" class="fe-gunny-cb rounded text-blue-600" onchange="renderFullEditGunnyInputs()" /> RMS 2025-26
-              </label>
-              <label class="inline-flex items-center gap-1.5 bg-white border border-slate-300 px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
-                <input type="checkbox" value="KMS 2024-25" class="fe-gunny-cb rounded text-blue-600" onchange="renderFullEditGunnyInputs()" /> KMS 2024-25
-              </label>
-              <label class="inline-flex items-center gap-1.5 bg-white border border-slate-300 px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
-                <input type="checkbox" value="RMS 2023-24" class="fe-gunny-cb rounded text-blue-600" onchange="renderFullEditGunnyInputs()" /> RMS 2023-24
-              </label>
-            </div>
-
-            <div id="feDynamicGunnyCounts" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
-          </div>
-
-          <!-- Section C: Stage 3 Final Weight & QC Analysis Fields -->
-          <div class="bg-purple-50/60 border border-purple-200 rounded-xl p-4 space-y-3">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-purple-900">Stage 3 — Final Weight, Analysis &amp; Workflow Status</h4>
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Final Weight (Qtl)</label>
-                <input type="number" step="0.01" id="feFinalWeight" placeholder="e.g. 290.00" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Analysis Date</label>
-                <input type="date" id="feAnalysisDate" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Moisture (%)</label>
-                <input type="number" step="0.1" min="0" max="30" id="feMoisture" placeholder="e.g. 13.8" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-700 mb-1">QC Result</label>
-                <select id="feQcResult" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white">
-                  <option value="">-- Pending --</option>
-                  <option value="Accepted">Accepted</option>
-                  <option value="Rejected">Rejected</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Workflow Stage</label>
-                <select id="feStage" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white">
-                  <option value="Pending Dumping">1. Pending Dumping</option>
-                  <option value="Pending QC & Weight">2. Pending QC &amp; Weight</option>
-                  <option value="Completed">3. Completed</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <div class="flex justify-end gap-3">
-            <button type="button" onclick="closeFullEditCard()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold px-4 py-2 rounded-lg">
-              Cancel
-            </button>
-            <button type="submit" id="saveFullEditBtn" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold px-6 py-2 rounded-lg shadow-sm flex items-center gap-1.5">
-              <i data-lucide="save" class="w-4 h-4"></i> Save All Changes
-            </button>
-          </div>
-        </form>
       </div>
 
-      <!-- Date-Range Report Filter Bar -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
-        <div class="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 class="text-base font-bold text-slate-800">Date-Range Report &amp; Summary Generator</h2>
-            <p class="text-xs text-slate-500">Filter records between two dates (by Dumping Date) to view Agency-wise and Rice Mill-wise totals or export.</p>
-          </div>
+      <!-- 3-Stage Navigation Tabs -->
+      <nav class="bg-white text-slate-600 border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 flex gap-5 overflow-x-auto text-xs sm:text-sm">
+          <button type="button" onclick="switchTab('stage1')" id="tab-stage1" class="py-3 px-1 whitespace-nowrap tab-active flex items-center gap-1.5">
+            <span class="bg-blue-100 text-blue-800 font-bold px-1.5 py-0.5 rounded text-[11px]">1</span>
+            Challan Entry
+          </button>
+          <button type="button" onclick="switchTab('stage2')" id="tab-stage2" class="py-3 px-1 whitespace-nowrap flex items-center gap-1.5">
+            <span class="bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded text-[11px]">2</span>
+            Pending Dumping
+            <span id="countStage2" class="ml-0.5 bg-sky-100 text-sky-800 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+          </button>
+          <button type="button" onclick="switchTab('stage3')" id="tab-stage3" class="py-3 px-1 whitespace-nowrap flex items-center gap-1.5">
+            <span class="bg-purple-100 text-purple-800 font-bold px-1.5 py-0.5 rounded text-[11px]">3</span>
+            Final Weight &amp; QC Analysis
+            <span id="countStage3" class="ml-0.5 bg-amber-100 text-amber-800 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+          </button>
+          <button type="button" onclick="switchTab('register')" id="tab-register" class="py-3 px-1 whitespace-nowrap flex items-center gap-1.5">
+            <i data-lucide="table" class="w-4 h-4"></i> Complete Register &amp; Reports
+          </button>
+          <!-- Admin-Only Tab -->
+          <button type="button" onclick="switchTab('masters')" id="tab-masters" class="hidden py-3 px-1 whitespace-nowrap flex items-center gap-1.5 text-amber-800">
+            <i data-lucide="shield" class="w-4 h-4"></i> Masters &amp; Rules (Admin)
+          </button>
+        </div>
+      </nav>
+    </header>
 
-          <div class="flex flex-wrap items-end gap-3">
+    <!-- Live On-Screen Status Banner -->
+    <div id="statusToast" class="hidden max-w-7xl mx-auto px-4 pt-4">
+      <div id="statusToastBox" class="p-3 rounded-lg border text-xs font-medium flex items-center justify-between gap-3">
+        <span id="statusToastMsg"></span>
+        <button type="button" onclick="document.getElementById('statusToast').classList.add('hidden')" class="underline font-bold">Dismiss</button>
+      </div>
+    </div>
+
+    <main class="max-w-7xl mx-auto px-4 py-6">
+
+      <!-- ==================== STAGE 1: CHALLAN ENTRY ==================== -->
+      <section id="view-stage1" class="space-y-6">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
             <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">From Date</label>
-              <input type="date" id="reportFromDate" onchange="renderTables()"
-                class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              <span class="text-[11px] font-bold uppercase tracking-wider text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded">Step 1 of 3</span>
+              <h2 class="text-base font-bold text-slate-800 mt-1" id="stage1Heading">Challan Arrival Entry</h2>
+              <p class="text-xs text-slate-500">Record Lot No., Challan Bags, Agency, Rice Mill, Truck No. (optional), and Challan Photo before physical dumping.</p>
             </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">To Date</label>
-              <input type="date" id="reportToDate" onchange="renderTables()"
-                class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Keyword Search</label>
-              <input type="text" id="registerSearch" oninput="renderTables()" placeholder="Lot, Mill, Agency, Stack..."
-                class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-48 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
-            </div>
-            <button type="button" onclick="clearReportFilters()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-lg">
-              Reset Filters
-            </button>
-            <button type="button" onclick="exportData('xlsx')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5">
-              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Export Report (.xlsx)
-            </button>
-          </div>
-        </div>
-
-        <!-- Active Filter & Grand Totals Strip -->
-        <div class="bg-blue-50 border border-blue-200 rounded-lg px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <span id="reportPeriodLabel" class="font-semibold text-blue-950">Showing: All Dates</span>
-          <div class="flex flex-wrap gap-5 font-bold text-blue-900">
-            <span>Total Lots: <span id="grandTotalLots" class="text-blue-700">0</span></span>
-            <span>Challan Bags: <span id="grandTotalChallanBags" class="text-blue-700">0</span></span>
-            <span>Dumped Bags: <span id="grandTotalDumpedBags" class="text-blue-700">0</span></span>
-            <span>Final Weight: <span id="grandTotalWeight" class="text-emerald-700">0.00 Qtl</span></span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Agency-wise & Rice Mill-wise Summary Tables -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Agency-wise Summary -->
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
-            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-              <i data-lucide="building-2" class="w-4 h-4 text-emerald-600"></i> Agency-wise Summary
-            </h3>
-            <span class="text-[11px] text-slate-400">Filtered Period</span>
-          </div>
-          <div class="overflow-x-auto max-h-64 overflow-y-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
-                  <th class="p-2.5">Agency Name</th>
-                  <th class="p-2.5 text-right">Lots</th>
-                  <th class="p-2.5 text-right">Challan Bags</th>
-                  <th class="p-2.5 text-right">Dumped Bags</th>
-                  <th class="p-2.5 text-right">Final Weight (Qtl)</th>
-                </tr>
-              </thead>
-              <tbody id="agencySummaryBody" class="divide-y divide-slate-200"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Rice Mill-wise Summary -->
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
-            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-              <i data-lucide="factory" class="w-4 h-4 text-blue-600"></i> Rice Mill-wise Summary
-            </h3>
-            <span class="text-[11px] text-slate-400">Filtered Period</span>
-          </div>
-          <div class="overflow-x-auto max-h-64 overflow-y-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
-                  <th class="p-2.5">Rice Mill Name</th>
-                  <th class="p-2.5 text-right">Lots</th>
-                  <th class="p-2.5 text-right">Challan Bags</th>
-                  <th class="p-2.5 text-right">Dumped Bags</th>
-                  <th class="p-2.5 text-right">Final Weight (Qtl)</th>
-                </tr>
-              </thead>
-              <tbody id="millSummaryBody" class="divide-y divide-slate-200"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- Complete Register Table -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-        <div class="mb-4">
-          <h2 class="text-base font-bold text-slate-800">Detailed Dumping Register (KMS 2026-27)</h2>
-          <p class="text-xs text-slate-500">Click <b>Edit</b> on any lot to modify Stage 1 Challan, Stage 2 Dumping, or Stage 3 Weight &amp; QC details.</p>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
-                <th class="p-3">Lot No.</th>
-                <th class="p-3">Agency / Rice Mill</th>
-                <th class="p-3">Truck No.</th>
-                <th class="p-3">Dumping Date</th>
-                <th class="p-3">Stack No.</th>
-                <th class="p-3">Gunny Crop &amp; Bags</th>
-                <th class="p-3">Final Wt (Qtl)</th>
-                <th class="p-3">Analysis Date</th>
-                <th class="p-3">Moisture %</th>
-                <th class="p-3">Result / Stage</th>
-                <th class="p-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="registerTableBody" class="divide-y divide-slate-200"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== MASTERS & TAB RULES ==================== -->
-    <section id="view-masters" class="hidden space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-        <!-- Master 1: Rice Mills -->
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
-          <div class="flex items-center justify-between border-b pb-3">
-            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-              <i data-lucide="factory" class="w-4 h-4 text-blue-600"></i> Rice Mill Master
-            </h3>
-            <span id="millCount" class="text-xs bg-slate-100 px-2 py-0.5 rounded-full font-semibold">0</span>
-          </div>
-          <div class="flex gap-2">
-            <input type="text" id="newMillInput" placeholder="Enter Rice Mill Name..." class="flex-1 border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
-            <button type="button" onclick="addMasterItem('riceMills', 'newMillInput')" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Add</button>
-          </div>
-          <ul id="riceMillList" class="divide-y divide-slate-100 max-h-80 overflow-y-auto text-xs"></ul>
-        </div>
-
-        <!-- Master 2: Agencies -->
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
-          <div class="flex items-center justify-between border-b pb-3">
-            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-              <i data-lucide="building-2" class="w-4 h-4 text-emerald-600"></i> Agency Master
-            </h3>
-            <span id="agencyCount" class="text-xs bg-slate-100 px-2 py-0.5 rounded-full font-semibold">0</span>
-          </div>
-          <div class="flex gap-2">
-            <input type="text" id="newAgencyInput" placeholder="Enter Agency Name..." class="flex-1 border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
-            <button type="button" onclick="addMasterItem('agencies', 'newAgencyInput')" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Add</button>
-          </div>
-          <ul id="agencyList" class="divide-y divide-slate-100 max-h-80 overflow-y-auto text-xs"></ul>
-        </div>
-
-        <!-- Master 3: Editable Tab Rules -->
-        <div class="bg-white rounded-xl shadow-sm border border-blue-200 p-5 space-y-4">
-          <div class="flex items-center justify-between border-b border-blue-100 pb-3">
-            <h3 class="text-sm font-bold text-blue-900 flex items-center gap-1.5">
-              <i data-lucide="sliders" class="w-4 h-4 text-blue-600"></i> Editable Tab Rules
-            </h3>
-            <span class="text-[11px] bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full font-semibold">Live Sync</span>
+            <button type="button" onclick="resetStage1Form()" class="text-xs text-slate-500 hover:text-slate-800 underline">Clear Form</button>
           </div>
 
-          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
-            <input type="hidden" id="editRuleId" value="" />
-            <div class="grid grid-cols-2 gap-2">
-              <select id="ruleTargetTab" class="border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white">
-                <option value="1. Challan Entry">1. Challan Entry</option>
-                <option value="2. Physical Dumping">2. Physical Dumping</option>
-                <option value="3. Weight & QC">3. Weight &amp; QC</option>
-                <option value="Global">All Tabs (Global)</option>
-              </select>
-              <select id="ruleEnforcement" class="border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white">
-                <option value="Mandatory">Mandatory Check</option>
-                <option value="Warning">Warning Banner</option>
-              </select>
-            </div>
-            <div class="flex gap-2">
-              <input type="text" id="ruleDescriptionInput" placeholder="e.g. Verify Challan Photo before dumping"
-                class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
-              <button type="button" onclick="saveTabRule()" id="saveRuleBtn" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg whitespace-nowrap">
-                Save Rule
+          <!-- Duplicate Lot Alert Banner -->
+          <div id="duplicateLotAlert" class="hidden mb-5 p-4 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-sm">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="space-y-1">
+                <div class="font-bold flex items-center gap-1.5 text-amber-800">
+                  <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                  Existing Record Found for Lot No.: <span id="dupLotNumberDisplay" class="underline"></span>
+                </div>
+                <p id="dupLotSummary" class="text-xs text-amber-800"></p>
+              </div>
+              <button type="button" id="loadDuplicateBtn" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
+                Edit Record
               </button>
             </div>
           </div>
 
-          <ul id="tabRulesList" class="divide-y divide-slate-100 max-h-64 overflow-y-auto text-xs"></ul>
+          <form id="stage1Form" class="space-y-5">
+            <input type="hidden" id="editingDocId" value="" />
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Lot No. (Challan No.) *</label>
+                <input type="text" id="lotNumber" placeholder="e.g. LOT-2026-041" required oninput="checkDuplicateLot(this.value)"
+                  class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm uppercase font-semibold focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Challan Bags *</label>
+                <input type="number" min="1" id="challanBags" placeholder="e.g. 580" required
+                  class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Truck Number</label>
+                <input type="text" id="truckNumber" placeholder="e.g. UP71 AT 4512 (Optional)"
+                  class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm uppercase focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Agency *</label>
+                <select id="agencySelect" required class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                  <option value="">-- Select Agency --</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Rice Mill *</label>
+                <select id="riceMillSelect" required class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                  <option value="">-- Select Rice Mill --</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Challan Photo</label>
+                <input type="file" id="challanPhotoInput" accept="image/*" onchange="previewChallanPhoto(event)"
+                  class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border border-slate-300 rounded-lg" />
+                <div id="photoPreviewWrap" class="hidden mt-2 flex items-center gap-2">
+                  <img id="photoPreviewImg" src="" alt="Challan Preview" class="h-12 w-12 object-cover rounded border" />
+                  <span id="photoStatusText" class="text-xs text-slate-500">Photo attached</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-2">
+              <button type="submit" id="saveStage1Btn" class="bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm px-6 py-2.5 rounded-lg shadow-sm flex items-center gap-2 transition">
+                <i data-lucide="arrow-right-circle" class="w-4 h-4"></i> Save Challan &amp; Send to Physical Dumping
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ==================== STAGE 2: PHYSICAL DUMPING ==================== -->
+      <section id="view-stage2" class="hidden space-y-6">
+        <div id="stage2FormCard" class="hidden bg-white rounded-xl shadow-md border-2 border-amber-400 p-6">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100 px-2 py-0.5 rounded">Step 2 of 3 — Physical Check &amp; Stacking</span>
+              <h3 class="text-base font-bold text-slate-900 mt-1">
+                Physical Dumping Details for Lot: <span id="s2LotTitle" class="text-blue-700 underline"></span>
+              </h3>
+              <p id="s2LotMeta" class="text-xs text-slate-500 mt-0.5"></p>
+            </div>
+            <button type="button" onclick="closeStage2Form()" class="text-xs bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg font-medium">Cancel</button>
+          </div>
+
+          <form id="stage2Form" class="space-y-4">
+            <input type="hidden" id="s2DocId" value="" />
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Dumping Date *</label>
+                <input type="date" id="s2DumpingDate" required class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Stack Number *</label>
+                <input type="text" id="s2StackNumber" placeholder="e.g. G-04 / Stack-12" required
+                  class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm uppercase font-semibold focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+              </div>
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <label class="block text-xs font-bold text-slate-800">Gunny Crop &amp; Number of Bags *</label>
+                  <p class="text-xs text-slate-500">Select one or more Gunny Crops found during physical check and enter bag counts for each.</p>
+                </div>
+                <div class="text-xs font-bold text-blue-900 bg-blue-100 px-3 py-1 rounded-full">
+                  Dumped Bags Total: <span id="s2TotalBagsBadge">0</span>
+                  <span class="text-slate-600 font-normal ml-1">(Challan: <span id="s2ChallanBagsRef">0</span>)</span>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-2.5 pt-1" id="gunnyCropCheckboxes">
+                <label class="inline-flex items-center gap-2 bg-white border border-slate-300 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer hover:border-blue-500">
+                  <input type="checkbox" value="KMS 2026-27" class="gunny-crop-cb rounded text-blue-600" onchange="renderGunnyInputs()" />
+                  KMS 2026-27
+                </label>
+                <label class="inline-flex items-center gap-2 bg-white border border-slate-300 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer hover:border-blue-500">
+                  <input type="checkbox" value="RMS 2026-27" class="gunny-crop-cb rounded text-blue-600" onchange="renderGunnyInputs()" />
+                  RMS 2026-27
+                </label>
+                <label class="inline-flex items-center gap-2 bg-white border border-slate-300 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer hover:border-blue-500">
+                  <input type="checkbox" value="KMS 2025-26" class="gunny-crop-cb rounded text-blue-600" onchange="renderGunnyInputs()" />
+                  KMS 2025-26
+                </label>
+                <label class="inline-flex items-center gap-2 bg-white border border-slate-300 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer hover:border-blue-500">
+                  <input type="checkbox" value="RMS 2025-26" class="gunny-crop-cb rounded text-blue-600" onchange="renderGunnyInputs()" />
+                  RMS 2025-26
+                </label>
+                <label class="inline-flex items-center gap-2 bg-white border border-slate-300 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer hover:border-blue-500">
+                  <input type="checkbox" value="KMS 2024-25" class="gunny-crop-cb rounded text-blue-600" onchange="renderGunnyInputs()" />
+                  KMS 2024-25
+                </label>
+                <label class="inline-flex items-center gap-2 bg-white border border-slate-300 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer hover:border-blue-500">
+                  <input type="checkbox" value="RMS 2023-24" class="gunny-crop-cb rounded text-blue-600" onchange="renderGunnyInputs()" />
+                  RMS 2023-24
+                </label>
+              </div>
+
+              <div id="dynamicGunnyCounts" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 pt-2"></div>
+            </div>
+
+            <div class="flex justify-end gap-3">
+              <button type="submit" id="saveStage2Btn" class="bg-amber-600 hover:bg-amber-700 text-white font-semibold text-sm px-6 py-2.5 rounded-lg shadow-sm flex items-center gap-2 transition">
+                <i data-lucide="check-circle" class="w-4 h-4"></i> Confirm Dumping &amp; Send to Final Weight / QC
+              </button>
+            </div>
+          </form>
         </div>
 
-      </div>
-    </section>
+        <!-- Queue Table of Lots Pending Physical Dumping -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+          <div class="mb-4">
+            <h2 class="text-base font-bold text-slate-800">Lots Awaiting Physical Dumping (Stage 2)</h2>
+            <p class="text-xs text-slate-500">Click <b>Record Dumping</b> after physical inspection to enter Dumping Date, Stack Number, and Gunny Crop bag counts.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <th class="p-3">Lot No.</th>
+                  <th class="p-3">Agency</th>
+                  <th class="p-3">Rice Mill</th>
+                  <th class="p-3">Truck Number</th>
+                  <th class="p-3">Challan Bags</th>
+                  <th class="p-3">Challan Photo</th>
+                  <th class="p-3">Action</th>
+                </tr>
+              </thead>
+              <tbody id="stage2TableBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
-  </main>
+      <!-- ==================== STAGE 3: FINAL WEIGHT & QC ANALYSIS ==================== -->
+      <section id="view-stage3" class="hidden space-y-4">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+          <div class="mb-4">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-purple-800 bg-purple-100 px-2 py-0.5 rounded">Step 3 of 3</span>
+            <h2 class="text-base font-bold text-slate-800 mt-1">Final Weight, Analysis Date, Result &amp; Moisture Entry</h2>
+            <p class="text-xs text-slate-500">Complete weighbridge and lab moisture analysis for dumped lots to finalize the entry.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <th class="p-3">Lot No. &amp; Dumping Date</th>
+                  <th class="p-3">Mill / Agency</th>
+                  <th class="p-3">Truck / Stack</th>
+                  <th class="p-3">Gunny Breakdown</th>
+                  <th class="p-3">Final Weight (Qtl) *</th>
+                  <th class="p-3">Analysis Date *</th>
+                  <th class="p-3">Moisture (%) *</th>
+                  <th class="p-3">Result *</th>
+                  <th class="p-3">Finalize</th>
+                </tr>
+              </thead>
+              <tbody id="stage3TableBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== COMPLETE REGISTER, DATE REPORT & ACCEPTED SUMMARIES ==================== -->
+      <section id="view-register" class="hidden space-y-6">
+
+        <!-- Unified Full-Lot Edit Drawer (Admin Only) -->
+        <div id="fullEditCard" class="hidden bg-white rounded-xl shadow-md border-2 border-blue-600 p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3 mb-5">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-blue-800 bg-blue-100 px-2 py-0.5 rounded">Admin Full-Lot Editor — All 3 Stages</span>
+              <h3 class="text-base font-bold text-slate-900 mt-1">
+                Editing Complete Record for Lot: <span id="feLotTitle" class="text-blue-700 underline"></span>
+              </h3>
+            </div>
+            <button type="button" onclick="closeFullEditCard()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg font-semibold">
+              Close Editor
+            </button>
+          </div>
+
+          <form id="fullEditForm" class="space-y-5">
+            <input type="hidden" id="feDocId" value="" />
+
+            <!-- Section A: Stage 1 Challan Fields -->
+            <div class="bg-sky-50/60 border border-sky-200 rounded-xl p-4 space-y-3">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-sky-900">Stage 1 — Challan Details</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-700 mb-1">Lot No. *</label>
+                  <input type="text" id="feLotNumber" required class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs uppercase font-bold bg-white" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-700 mb-1">Challan Bags *</label>
+                  <input type="number" min="1" id="feChallanBags" required class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-700 mb-1">Agency *</label>
+                  <select id="feAgency" required class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white"></select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-700 mb-1">Rice Mill *</label>
+                  <select id="feRiceMill" required class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white"></select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-700 mb-1">Truck Number</label>
+                  <input type="text" id="feTruckNumber" placeholder="Optional" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs uppercase bg-white" />
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-4 pt-1">
+                <div class="flex-1 min-w-[220px]">
+                  <label class="block text-[11px] font-semibold text-slate-700 mb-1">Replace Challan Photo (Optional)</label>
+                  <input type="file" id="fePhotoInput" accept="image/*" onchange="previewFullEditPhoto(event)"
+                    class="w-full text-xs text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-blue-100 file:text-blue-800 border border-slate-300 rounded-lg bg-white" />
+                </div>
+                <div id="fePhotoPreviewWrap" class="hidden flex items-center gap-2">
+                  <img id="fePhotoPreviewImg" src="" alt="Challan" class="h-11 w-11 object-cover rounded border" />
+                  <span id="fePhotoStatus" class="text-xs text-slate-600">Current photo</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Section B: Stage 2 Physical Dumping Fields -->
+            <div class="bg-amber-50/60 border border-amber-200 rounded-xl p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-amber-900">Stage 2 — Physical Dumping &amp; Gunny Crop</h4>
+                <span class="text-xs font-bold text-blue-900 bg-blue-100 px-2.5 py-0.5 rounded-full">
+                  Dumped Bags Total: <span id="feTotalBagsBadge">0</span>
+                </span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-700 mb-1">Dumping Date</label>
+                  <input type="date" id="feDumpingDate" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-700 mb-1">Stack Number</label>
+                  <input type="text" id="feStackNumber" placeholder="e.g. G-04 / Stack-12" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs uppercase font-semibold bg-white" />
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-2 pt-1" id="feGunnyCheckboxes">
+                <label class="inline-flex items-center gap-1.5 bg-white border border-slate-300 px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
+                  <input type="checkbox" value="KMS 2026-27" class="fe-gunny-cb rounded text-blue-600" onchange="renderFullEditGunnyInputs()" /> KMS 2026-27
+                </label>
+                <label class="inline-flex items-center gap-1.5 bg-white border border-slate-300 px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
+                  <input type="checkbox" value="RMS 2026-27" class="fe-gunny-cb rounded text-blue-600" onchange="renderFullEditGunnyInputs()" /> RMS 2026-27
+                </label>
+                <label class="inline-flex items-center gap-1.5 bg-white border border-slate-300 px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
+                  <input type="checkbox" value="KMS 2025-26" class="fe-gunny-cb rounded text-blue-600" onchange="renderFullEditGunnyInputs()" /> KMS 2025-26
+                </label>
+                <label class="inline-flex items-center gap-1.5 bg-white border border-slate-300 px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
+                  <input type="checkbox" value="RMS 2025-26" class="fe-gunny-cb rounded text-blue-600" onchange="renderFullEditGunnyInputs()" /> RMS 2025-26
+                </label>
+                <label class="inline-flex items-center gap-1.5 bg-white border border-slate-300 px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
+                  <input type="checkbox" value="KMS 2024-25" class="fe-gunny-cb rounded text-blue-600" onchange="renderFullEditGunnyInputs()" /> KMS 2024-25
+                </label>
+                <label class="inline-flex items-center gap-1.5 bg-white border border-slate-300 px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
+                  <input type="checkbox" value="RMS 2023-24" class="fe-gunny-cb rounded text-blue-600" onchange="renderFullEditGunnyInputs()" /> RMS 2023-24
+                </label>
+              </div>
+
+              <div id="feDynamicGunnyCounts" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
+            </div>
+
+            <!-- Section C: Stage 3 Final Weight & QC Analysis Fields -->
+            <div class="bg-purple-50/60 border border-purple-200 rounded-xl p-4 space-y-3">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-purple-900">Stage 3 — Final Weight, Analysis &amp; Workflow Status</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-700 mb-1">Final Weight (Qtl)</label>
+                  <input type="number" step="0.01" id="feFinalWeight" placeholder="e.g. 290.00" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-700 mb-1">Analysis Date</label>
+                  <input type="date" id="feAnalysisDate" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-700 mb-1">Moisture (%)</label>
+                  <input type="number" step="0.1" min="0" max="30" id="feMoisture" placeholder="e.g. 13.8" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-700 mb-1">QC Result</label>
+                  <select id="feQcResult" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white">
+                    <option value="">-- Pending --</option>
+                    <option value="Accepted">Accepted</option>
+                    <option value="Rejected">Rejected</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-700 mb-1">Workflow Stage</label>
+                  <select id="feStage" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white">
+                    <option value="Pending Dumping">1. Pending Dumping</option>
+                    <option value="Pending QC & Weight">2. Pending QC &amp; Weight</option>
+                    <option value="Completed">3. Completed</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex justify-end gap-3">
+              <button type="button" onclick="closeFullEditCard()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold px-4 py-2 rounded-lg">
+                Cancel
+              </button>
+              <button type="submit" id="saveFullEditBtn" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold px-6 py-2 rounded-lg shadow-sm flex items-center gap-1.5">
+                <i data-lucide="save" class="w-4 h-4"></i> Save All Changes
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Date-Range Report Filter Bar -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-800">Date-Range Report &amp; Accepted Lots Summary</h2>
+              <p class="text-xs text-slate-500">Summary tables below calculate totals strictly from <b>Accepted</b> lots within the selected Dumping Date range.</p>
+            </div>
+
+            <div class="flex flex-wrap items-end gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">From Date</label>
+                <input type="date" id="reportFromDate" onchange="renderTables()"
+                  class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">To Date</label>
+                <input type="date" id="reportToDate" onchange="renderTables()"
+                  class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Keyword Search</label>
+                <input type="text" id="registerSearch" oninput="renderTables()" placeholder="Lot, Mill, Agency, Stack..."
+                  class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-48 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              </div>
+              <button type="button" onclick="clearReportFilters()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-lg">
+                Reset Filters
+              </button>
+              <button type="button" onclick="exportData('xlsx')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Export Report (.xlsx)
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Filter & Accepted Grand Totals Strip -->
+          <div class="bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="bg-emerald-600 text-white text-[10px] font-bold uppercase px-2 py-0.5 rounded">Accepted Only</span>
+              <span id="reportPeriodLabel" class="font-semibold text-emerald-950">Showing: All Dates</span>
+            </div>
+            <div class="flex flex-wrap gap-5 font-bold text-emerald-950">
+              <span>Accepted Lots: <span id="grandTotalLots" class="text-emerald-700">0</span></span>
+              <span>Challan Bags: <span id="grandTotalChallanBags" class="text-blue-800">0</span></span>
+              <span>Dumped Bags: <span id="grandTotalDumpedBags" class="text-blue-800">0</span></span>
+              <span>Final Weight: <span id="grandTotalWeight" class="text-emerald-700">0.00 Qtl</span></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Agency-wise & Rice Mill-wise Summary Tables (Accepted Lots Only) -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
+              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <i data-lucide="building-2" class="w-4 h-4 text-emerald-600"></i> Agency-wise Summary (Accepted Lots)
+              </h3>
+              <span class="text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-semibold">Accepted Only</span>
+            </div>
+            <div class="overflow-x-auto max-h-64 overflow-y-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                    <th class="p-2.5">Agency Name</th>
+                    <th class="p-2.5 text-right">Accepted Lots</th>
+                    <th class="p-2.5 text-right">Challan Bags</th>
+                    <th class="p-2.5 text-right">Dumped Bags</th>
+                    <th class="p-2.5 text-right">Final Weight (Qtl)</th>
+                  </tr>
+                </thead>
+                <tbody id="agencySummaryBody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
+              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <i data-lucide="factory" class="w-4 h-4 text-blue-600"></i> Rice Mill-wise Summary (Accepted Lots)
+              </h3>
+              <span class="text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-semibold">Accepted Only</span>
+            </div>
+            <div class="overflow-x-auto max-h-64 overflow-y-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                    <th class="p-2.5">Rice Mill Name</th>
+                    <th class="p-2.5 text-right">Accepted Lots</th>
+                    <th class="p-2.5 text-right">Challan Bags</th>
+                    <th class="p-2.5 text-right">Dumped Bags</th>
+                    <th class="p-2.5 text-right">Final Weight (Qtl)</th>
+                  </tr>
+                </thead>
+                <tbody id="millSummaryBody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- NEW: Gunny Crop (Rows) vs Agency (Columns) Matrix Summary (Accepted Lots Only) -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <i data-lucide="grid" class="w-4 h-4 text-blue-700"></i> Gunny Crop &times; Agency Summary (Dumped Bags — Accepted Lots)
+              </h3>
+              <p class="text-[11px] text-slate-500">Rows show Gunny Crop seasons; Columns show Agencies for all Accepted lots in the selected period.</p>
+            </div>
+            <span class="text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-semibold">Accepted Only</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead id="gunnyAgencyMatrixHead"></thead>
+              <tbody id="gunnyAgencyMatrixBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Complete Register Table (Shows All Lots Across All Stages) -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+          <div class="mb-4">
+            <h2 class="text-base font-bold text-slate-800">Detailed Dumping Register (KMS 2026-27)</h2>
+            <p class="text-xs text-slate-500" id="registerSubtitle">View all lot records across stages.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <th class="p-3">Lot No.</th>
+                  <th class="p-3">Agency / Rice Mill</th>
+                  <th class="p-3">Truck No.</th>
+                  <th class="p-3">Dumping Date</th>
+                  <th class="p-3">Stack No.</th>
+                  <th class="p-3">Gunny Crop &amp; Bags</th>
+                  <th class="p-3">Final Wt (Qtl)</th>
+                  <th class="p-3">Analysis Date</th>
+                  <th class="p-3">Moisture %</th>
+                  <th class="p-3">Result / Stage</th>
+                  <th class="p-3" id="registerActionsHeader">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="registerTableBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ADMIN ONLY: MASTERS & TAB RULES ==================== -->
+      <section id="view-masters" class="hidden space-y-6">
+        <div class="bg-amber-50 border border-amber-300 rounded-xl px-4 py-3 text-xs text-amber-900 flex items-center gap-2 font-medium">
+          <i data-lucide="shield-alert" class="w-4 h-4 text-amber-700 shrink-0"></i>
+          Admin Control Panel: Changes made here sync live to all staff logins.
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+          <!-- Master 1: Rice Mills -->
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <i data-lucide="factory" class="w-4 h-4 text-blue-600"></i> Rice Mill Master
+              </h3>
+              <span id="millCount" class="text-xs bg-slate-100 px-2 py-0.5 rounded-full font-semibold">0</span>
+            </div>
+            <div class="flex gap-2">
+              <input type="text" id="newMillInput" placeholder="Enter Rice Mill Name..." class="flex-1 border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
+              <button type="button" onclick="addMasterItem('riceMills', 'newMillInput')" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Add</button>
+            </div>
+            <ul id="riceMillList" class="divide-y divide-slate-100 max-h-80 overflow-y-auto text-xs"></ul>
+          </div>
+
+          <!-- Master 2: Agencies -->
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <i data-lucide="building-2" class="w-4 h-4 text-emerald-600"></i> Agency Master
+              </h3>
+              <span id="agencyCount" class="text-xs bg-slate-100 px-2 py-0.5 rounded-full font-semibold">0</span>
+            </div>
+            <div class="flex gap-2">
+              <input type="text" id="newAgencyInput" placeholder="Enter Agency Name..." class="flex-1 border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
+              <button type="button" onclick="addMasterItem('agencies', 'newAgencyInput')" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Add</button>
+            </div>
+            <ul id="agencyList" class="divide-y divide-slate-100 max-h-80 overflow-y-auto text-xs"></ul>
+          </div>
+
+          <!-- Master 3: Editable Tab Rules -->
+          <div class="bg-white rounded-xl shadow-sm border border-blue-200 p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-blue-100 pb-3">
+              <h3 class="text-sm font-bold text-blue-900 flex items-center gap-1.5">
+                <i data-lucide="sliders" class="w-4 h-4 text-blue-600"></i> Editable Tab Rules
+              </h3>
+              <span class="text-[11px] bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full font-semibold">Live Sync</span>
+            </div>
+
+            <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
+              <input type="hidden" id="editRuleId" value="" />
+              <div class="grid grid-cols-2 gap-2">
+                <select id="ruleTargetTab" class="border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white">
+                  <option value="1. Challan Entry">1. Challan Entry</option>
+                  <option value="2. Physical Dumping">2. Physical Dumping</option>
+                  <option value="3. Weight & QC">3. Weight &amp; QC</option>
+                  <option value="Global">All Tabs (Global)</option>
+                </select>
+                <select id="ruleEnforcement" class="border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white">
+                  <option value="Mandatory">Mandatory Check</option>
+                  <option value="Warning">Warning Banner</option>
+                </select>
+              </div>
+              <div class="flex gap-2">
+                <input type="text" id="ruleDescriptionInput" placeholder="e.g. Verify Challan Photo before dumping"
+                  class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+                <button type="button" onclick="saveTabRule()" id="saveRuleBtn" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg whitespace-nowrap">
+                  Save Rule
+                </button>
+              </div>
+            </div>
+
+            <ul id="tabRulesList" class="divide-y divide-slate-100 max-h-64 overflow-y-auto text-xs"></ul>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
 
   <!-- Image Modal for Viewing Challan Photos -->
   <div id="photoModal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
@@ -664,9 +754,12 @@
     </div>
   </div>
 
-  <!-- ==================== FIREBASE & 3-STAGE WORKFLOW LOGIC ==================== -->
+  <!-- ==================== FIREBASE AUTH + ROLE-BASED WORKFLOW LOGIC ==================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
       getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc,
       onSnapshot, query, orderBy
@@ -676,21 +769,42 @@
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
     // =========================================================================
-    // PASTE YOUR FIREBASE WEB APP CONFIG KEYS BELOW
+    // 1. SET YOUR ADMIN EMAIL ID(S) BELOW (LOWERCASE)
+    // =========================================================================
+    const ADMIN_EMAILS = [
+      "vipininfci@gmail.com"
+    ];
+
+    // =========================================================================
+    // 2. PASTE YOUR FIREBASE WEB APP CONFIG KEYS BELOW
     // =========================================================================
     const CUSTOM_FIREBASE_CONFIG = {
-      apiKey: "AIzaSyALg-OIy8sPgEgCFefP2Dg5EAanJHWUnA0",
-  authDomain: "dumpreg-9d111.firebaseapp.com",
-  projectId: "dumpreg-9d111",
-  storageBucket: "dumpreg-9d111.firebasestorage.app",
-  messagingSenderId: "28312496342",
-  appId: "1:28312496342:web:2e4360dddf471f7b740177"
+      	apiKey: "AIzaSyALg-OIy8sPgEgCFefP2Dg5EAanJHWUnA0",
+  	authDomain: "dumpreg-9d111.firebaseapp.com",
+  	projectId: "dumpreg-9d111",
+  	storageBucket: "dumpreg-9d111.firebasestorage.app",
+  	messagingSenderId: "28312496342",
+  	appId: "1:28312496342:web:2e4360dddf471f7b740177"
     };
+
+    const GUNNY_CROPS_ORDER = [
+      "KMS 2026-27",
+      "RMS 2026-27",
+      "KMS 2025-26",
+      "RMS 2025-26",
+      "KMS 2024-25",
+      "RMS 2023-24"
+    ];
 
     window.appState = {
       useFirebase: false,
+      auth: null,
       db: null,
       storage: null,
+      currentUserEmail: "",
+      isAdmin: false,
+      unsubEntries: null,
+      unsubConfig: null,
       entries: [],
       riceMills: ["Shree Ganesh Rice Mill", "Maa Vindhyavasini Agro", "Balaji Modern Rice Mill"],
       agencies: ["FCI", "UPSWC", "PCF", "UPSS", "Nafed"],
@@ -709,6 +823,34 @@
       feExistingPhotoUrl: ""
     };
 
+    function checkIsAdmin(email) {
+      if (!email) return false;
+      const normalized = email.trim().toLowerCase();
+      return ADMIN_EMAILS.some(adminEmail => adminEmail.trim().toLowerCase() === normalized);
+    }
+
+    function applyRolePermissions() {
+      const roleBadge = document.getElementById("userRoleBadge");
+      const mastersTab = document.getElementById("tab-masters");
+      const regSubtitle = document.getElementById("registerSubtitle");
+
+      if (window.appState.isAdmin) {
+        roleBadge.textContent = "Admin";
+        roleBadge.className = "ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-400 text-blue-950";
+        mastersTab.classList.remove("hidden");
+        regSubtitle.textContent = "Admin Mode: Click Edit to modify any stage or Delete to remove a lot record.";
+      } else {
+        roleBadge.textContent = "Staff";
+        roleBadge.className = "ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-sky-200 text-blue-950";
+        mastersTab.classList.add("hidden");
+        closeFullEditCard();
+        regSubtitle.textContent = "Staff Mode: View all lot records and generate date-range reports.";
+        if (!document.getElementById("view-masters").classList.contains("hidden")) {
+          switchTab("stage1");
+        }
+      }
+    }
+
     window.showToast = function(msg, type = "success") {
       const wrap = document.getElementById("statusToast");
       const box = document.getElementById("statusToastBox");
@@ -723,30 +865,118 @@
       wrap.classList.remove("hidden");
     };
 
+    window.togglePasswordVisibility = function() {
+      const pwd = document.getElementById("loginPassword");
+      const btn = document.getElementById("togglePwdBtn");
+      if (pwd.type === "password") {
+        pwd.type = "text";
+        btn.textContent = "Hide";
+      } else {
+        pwd.type = "password";
+        btn.textContent = "Show";
+      }
+    };
+
     const isFirebaseConfigured = CUSTOM_FIREBASE_CONFIG.apiKey && !CUSTOM_FIREBASE_CONFIG.apiKey.startsWith("PASTE_");
 
     async function initApp() {
       if (isFirebaseConfigured) {
         try {
           const app = initializeApp(CUSTOM_FIREBASE_CONFIG);
+          window.appState.auth = getAuth(app);
           window.appState.db = getFirestore(app);
           window.appState.storage = getStorage(app);
           window.appState.useFirebase = true;
 
-          const badge = document.getElementById("syncStatusBadge");
-          badge.className = "inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40";
-          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Live Firebase Sync Active`;
-
-          startFirestoreListeners();
+          onAuthStateChanged(window.appState.auth, (user) => {
+            if (user) {
+              window.appState.currentUserEmail = user.email || "Authorized User";
+              window.appState.isAdmin = checkIsAdmin(user.email);
+              document.getElementById("loggedInUserEmail").textContent = window.appState.currentUserEmail;
+              applyRolePermissions();
+              document.getElementById("loginScreen").classList.add("hidden");
+              document.getElementById("appContainer").classList.remove("hidden");
+              startFirestoreListeners();
+            } else {
+              stopFirestoreListeners();
+              window.appState.currentUserEmail = "";
+              window.appState.isAdmin = false;
+              document.getElementById("appContainer").classList.add("hidden");
+              document.getElementById("loginScreen").classList.remove("hidden");
+            }
+            lucide.createIcons();
+          });
         } catch (err) {
-          showToast("Firebase init error: " + err.message, "error");
-          loadLocalFallback();
+          showLoginError("Firebase init error: " + err.message);
         }
       } else {
-        loadLocalFallback();
+        document.getElementById("localAuthNotice").classList.remove("hidden");
       }
       lucide.createIcons();
     }
+
+    function showLoginError(msg) {
+      const box = document.getElementById("loginErrorBox");
+      box.textContent = msg;
+      box.classList.remove("hidden");
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      const btn = document.getElementById("loginSubmitBtn");
+      document.getElementById("loginErrorBox").classList.add("hidden");
+
+      if (!window.appState.useFirebase) {
+        showLoginError("Firebase config keys are not pasted in index.html yet.");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Signing in...";
+
+      try {
+        await signInWithEmailAndPassword(window.appState.auth, email, password);
+        document.getElementById("loginForm").reset();
+      } catch (err) {
+        let friendly = err.message;
+        if (err.code === "auth/invalid-credential" || err.code === "auth/wrong-password" || err.code === "auth/user-not-found") {
+          friendly = "Invalid Email ID or Password. Please check your credentials.";
+        } else if (err.code === "auth/too-many-requests") {
+          friendly = "Account temporarily locked due to multiple failed attempts. Try again later.";
+        }
+        showLoginError(friendly);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="log-in" class="w-4 h-4"></i> Sign In to Portal`;
+        lucide.createIcons();
+      }
+    });
+
+    window.enterLocalDemoMode = function(asAdmin = false) {
+      window.appState.isAdmin = asAdmin;
+      window.appState.currentUserEmail = asAdmin ? "admin@local-demo" : "staff@local-demo";
+      document.getElementById("loggedInUserEmail").textContent = window.appState.currentUserEmail;
+      applyRolePermissions();
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("appContainer").classList.remove("hidden");
+      loadLocalFallback();
+      lucide.createIcons();
+    };
+
+    window.handleLogout = async function() {
+      if (window.appState.useFirebase && window.appState.auth) {
+        try {
+          await signOut(window.appState.auth);
+        } catch (err) {
+          showToast("Logout error: " + err.message, "error");
+        }
+      } else {
+        document.getElementById("appContainer").classList.add("hidden");
+        document.getElementById("loginScreen").classList.remove("hidden");
+      }
+    };
 
     function loadLocalFallback() {
       try {
@@ -774,10 +1004,16 @@
       refreshAllUI();
     }
 
+    function stopFirestoreListeners() {
+      if (window.appState.unsubEntries) { window.appState.unsubEntries(); window.appState.unsubEntries = null; }
+      if (window.appState.unsubConfig) { window.appState.unsubConfig(); window.appState.unsubConfig = null; }
+    }
+
     function startFirestoreListeners() {
+      stopFirestoreListeners();
       const db = window.appState.db;
 
-      onSnapshot(
+      window.appState.unsubEntries = onSnapshot(
         query(collection(db, "kms_2026_27_entries"), orderBy("createdAt", "desc")),
         (snap) => {
           window.appState.entries = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -786,7 +1022,7 @@
         (err) => showToast("Firestore Read Error: " + err.message, "error")
       );
 
-      onSnapshot(
+      window.appState.unsubConfig = onSnapshot(
         doc(db, "kms_2026_27_config", "masters_and_rules"),
         async (docSnap) => {
           if (docSnap.exists()) {
@@ -795,7 +1031,7 @@
             if (Array.isArray(data.agencies)) window.appState.agencies = data.agencies;
             if (Array.isArray(data.tabRules)) window.appState.tabRules = data.tabRules;
             refreshAllUI();
-          } else {
+          } else if (window.appState.isAdmin) {
             try {
               await setDoc(doc(db, "kms_2026_27_config", "masters_and_rules"), {
                 riceMills: window.appState.riceMills,
@@ -812,6 +1048,10 @@
     }
 
     async function syncConfigToCloud(successMessage = "Saved.") {
+      if (!window.appState.isAdmin) {
+        showToast("Access Denied: Only Admin can modify Masters or Tab Rules.", "error");
+        return;
+      }
       refreshAllUI();
       if (window.appState.useFirebase) {
         try {
@@ -832,6 +1072,10 @@
 
     // ==================== TAB NAVIGATION ====================
     window.switchTab = function(tabName) {
+      if (tabName === "masters" && !window.appState.isAdmin) {
+        showToast("Access Denied: Masters & Rules are restricted to Admin only.", "error");
+        return;
+      }
       ["stage1", "stage2", "stage3", "register", "masters"].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tabName);
         document.getElementById(`tab-${t}`).classList.toggle("tab-active", t === tabName);
@@ -855,7 +1099,14 @@
         document.getElementById("dupLotNumberDisplay").textContent = match.lotNumber;
         document.getElementById("dupLotSummary").textContent =
           `Stage: ${match.stage || 'Stage 1'} | Mill: ${match.riceMill} | Agency: ${match.agency} | Challan Bags: ${match.challanBags || 0}`;
-        document.getElementById("loadDuplicateBtn").onclick = () => openFullLotEditor(match.id);
+        const loadBtn = document.getElementById("loadDuplicateBtn");
+        if (window.appState.isAdmin) {
+          loadBtn.textContent = "Edit Full Lot Record";
+          loadBtn.onclick = () => openFullLotEditor(match.id);
+        } else {
+          loadBtn.textContent = "Edit Challan Details";
+          loadBtn.onclick = () => loadStage1ForEdit(match.id);
+        }
         alertBox.classList.remove("hidden");
       } else {
         alertBox.classList.add("hidden");
@@ -909,6 +1160,7 @@
           agency: document.getElementById("agencySelect").value,
           riceMill: document.getElementById("riceMillSelect").value,
           challanPhotoUrl: photoUrl,
+          updatedBy: window.appState.currentUserEmail,
           updatedAt: new Date().toISOString()
         };
 
@@ -1071,6 +1323,7 @@
         gunnyBreakdown,
         totalDumpedBags,
         stage: "Pending QC & Weight",
+        updatedBy: window.appState.currentUserEmail,
         updatedAt: new Date().toISOString()
       };
 
@@ -1107,6 +1360,7 @@
         moistureContent: parseFloat(moistVal),
         qcResult: resVal,
         stage: "Completed",
+        updatedBy: window.appState.currentUserEmail,
         updatedAt: new Date().toISOString()
       };
 
@@ -1124,8 +1378,12 @@
       }
     };
 
-    // ==================== UNIFIED FULL-LOT EDITOR ====================
+    // ==================== ADMIN-ONLY: UNIFIED FULL-LOT EDITOR & DELETE ====================
     window.openFullLotEditor = function(id) {
+      if (!window.appState.isAdmin) {
+        showToast("Access Denied: Only Admin can edit completed register records.", "error");
+        return;
+      }
       const item = window.appState.entries.find(e => e.id === id);
       if (!item) return;
 
@@ -1222,6 +1480,10 @@
 
     document.getElementById("fullEditForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!window.appState.isAdmin) {
+        showToast("Access Denied: Only Admin can modify register records.", "error");
+        return;
+      }
       const btn = document.getElementById("saveFullEditBtn");
       btn.disabled = true;
       btn.textContent = "Saving Changes...";
@@ -1263,6 +1525,7 @@
           moistureContent: rawMoisture !== "" ? parseFloat(rawMoisture) : "",
           qcResult: document.getElementById("feQcResult").value,
           stage: document.getElementById("feStage").value,
+          updatedBy: window.appState.currentUserEmail,
           updatedAt: new Date().toISOString()
         };
 
@@ -1285,8 +1548,12 @@
       }
     });
 
-    // Two-Click Inline Entry Delete
+    // Two-Click Inline Entry Delete (Admin Only)
     window.requestDeleteEntry = function(id) {
+      if (!window.appState.isAdmin) {
+        showToast("Access Denied: Only Admin can delete entries.", "error");
+        return;
+      }
       window.appState.confirmingDeleteEntryId = id;
       renderTables();
     };
@@ -1295,6 +1562,7 @@
       renderTables();
     };
     window.confirmDeleteEntry = async function(id) {
+      if (!window.appState.isAdmin) return;
       window.appState.confirmingDeleteEntryId = null;
       try {
         if (window.appState.useFirebase) {
@@ -1303,14 +1571,15 @@
           window.appState.entries = window.appState.entries.filter(e => e.id !== id);
           persistLocalFallback();
         }
-        showToast("Record deleted.", "success");
+        showToast("Record deleted by Admin.", "success");
       } catch (err) {
         showToast("Delete failed: " + err.message, "error");
       }
     };
 
-    // ==================== INLINE MASTER DATA ADD / EDIT / DELETE ====================
+    // ==================== ADMIN-ONLY: MASTER DATA ADD / EDIT / DELETE ====================
     window.addMasterItem = async function(key, inputId) {
+      if (!window.appState.isAdmin) return;
       const inp = document.getElementById(inputId);
       const val = inp.value.trim();
       if (!val) return;
@@ -1324,6 +1593,7 @@
     };
 
     window.startEditMaster = function(key, index) {
+      if (!window.appState.isAdmin) return;
       window.appState.editingMaster = { key, index };
       window.appState.confirmingDeleteMaster = { key: null, index: null };
       renderDropdownsAndMasters();
@@ -1335,6 +1605,7 @@
       renderDropdownsAndMasters();
     };
     window.saveEditMaster = async function(key, index) {
+      if (!window.appState.isAdmin) return;
       const inp = document.getElementById(`edit_master_inp_${key}_${index}`);
       const updated = inp ? inp.value.trim() : "";
       if (!updated) return;
@@ -1344,6 +1615,7 @@
     };
 
     window.requestDeleteMaster = function(key, index) {
+      if (!window.appState.isAdmin) return;
       window.appState.confirmingDeleteMaster = { key, index };
       window.appState.editingMaster = { key: null, index: null };
       renderDropdownsAndMasters();
@@ -1353,14 +1625,16 @@
       renderDropdownsAndMasters();
     };
     window.confirmDeleteMaster = async function(key, index) {
+      if (!window.appState.isAdmin) return;
       const removed = window.appState[key][index];
       window.appState[key].splice(index, 1);
       window.appState.confirmingDeleteMaster = { key: null, index: null };
       await syncConfigToCloud(`Removed "${removed}".`);
     };
 
-    // ==================== TAB RULES CRUD ====================
+    // ==================== ADMIN-ONLY: TAB RULES CRUD ====================
     window.saveTabRule = async function() {
+      if (!window.appState.isAdmin) return;
       const editId = document.getElementById("editRuleId").value;
       const tab = document.getElementById("ruleTargetTab").value;
       const type = document.getElementById("ruleEnforcement").value;
@@ -1380,6 +1654,7 @@
     };
 
     window.editTabRule = function(id) {
+      if (!window.appState.isAdmin) return;
       const rule = window.appState.tabRules.find(r => r.id === id);
       if (!rule) return;
       document.getElementById("editRuleId").value = rule.id;
@@ -1390,6 +1665,7 @@
     };
 
     window.toggleTabRule = async function(id) {
+      if (!window.appState.isAdmin) return;
       const idx = window.appState.tabRules.findIndex(r => r.id === id);
       if (idx > -1) {
         window.appState.tabRules[idx].active = !window.appState.tabRules[idx].active;
@@ -1398,6 +1674,7 @@
     };
 
     window.requestDeleteRule = function(id) {
+      if (!window.appState.isAdmin) return;
       window.appState.confirmingDeleteRuleId = id;
       renderDropdownsAndMasters();
     };
@@ -1406,12 +1683,13 @@
       renderDropdownsAndMasters();
     };
     window.confirmDeleteRule = async function(id) {
+      if (!window.appState.isAdmin) return;
       window.appState.tabRules = window.appState.tabRules.filter(r => r.id !== id);
       window.appState.confirmingDeleteRuleId = null;
       await syncConfigToCloud("Rule deleted.");
     };
 
-    // ==================== DATE-RANGE REPORT & SUMMARY HELPERS ====================
+    // ==================== DATE-RANGE REPORT & ACCEPTED SUMMARIES HELPERS ====================
     window.clearReportFilters = function() {
       document.getElementById("reportFromDate").value = "";
       document.getElementById("reportToDate").value = "";
@@ -1440,9 +1718,13 @@
       });
     }
 
-    function buildGroupSummary(entries, groupKey) {
+    function getAcceptedEntries(entries) {
+      return entries.filter(e => e.qcResult === "Accepted");
+    }
+
+    function buildGroupSummary(acceptedEntries, groupKey) {
       const map = {};
-      entries.forEach(e => {
+      acceptedEntries.forEach(e => {
         const label = e[groupKey] || "Unspecified";
         if (!map[label]) {
           map[label] = { name: label, lots: 0, challanBags: 0, dumpedBags: 0, finalWeight: 0 };
@@ -1453,6 +1735,56 @@
         map[label].finalWeight += Number(e.finalWeight || 0);
       });
       return Object.values(map).sort((a, b) => b.finalWeight - a.finalWeight || b.dumpedBags - a.dumpedBags);
+    }
+
+    // Builds Gunny Crop (Rows) x Agency (Columns) matrix from Accepted lots only
+    function buildGunnyCropAgencyMatrix(acceptedEntries) {
+      // Combine master agencies + any agency present in accepted entries so no data is missed
+      const agencySet = new Set(window.appState.agencies);
+      acceptedEntries.forEach(e => {
+        if (e.agency) agencySet.add(e.agency);
+      });
+      const agencies = Array.from(agencySet);
+
+      // Combine predefined GUNNY_CROPS_ORDER + any extra crop keys present in records
+      const cropSet = new Set(GUNNY_CROPS_ORDER);
+      acceptedEntries.forEach(e => {
+        Object.keys(e.gunnyBreakdown || {}).forEach(c => cropSet.add(c));
+      });
+      const crops = Array.from(cropSet);
+
+      const matrix = {};
+      const colTotals = {};
+      agencies.forEach(a => { colTotals[a] = 0; });
+
+      crops.forEach(crop => {
+        matrix[crop] = { rowTotal: 0 };
+        agencies.forEach(a => { matrix[crop][a] = 0; });
+      });
+
+      let grandBags = 0;
+      acceptedEntries.forEach(e => {
+        const ag = e.agency || "Unspecified";
+        if (!agencies.includes(ag)) {
+          agencies.push(ag);
+          colTotals[ag] = 0;
+          crops.forEach(c => { matrix[c][ag] = 0; });
+        }
+        const breakdown = e.gunnyBreakdown || {};
+        Object.entries(breakdown).forEach(([crop, count]) => {
+          const val = Number(count || 0);
+          if (!matrix[crop]) {
+            matrix[crop] = { rowTotal: 0 };
+            agencies.forEach(a => { matrix[crop][a] = 0; });
+          }
+          matrix[crop][ag] = (matrix[crop][ag] || 0) + val;
+          matrix[crop].rowTotal += val;
+          colTotals[ag] = (colTotals[ag] || 0) + val;
+          grandBags += val;
+        });
+      });
+
+      return { crops, agencies, matrix, colTotals, grandBags };
     }
 
     // ==================== RENDER UI ====================
@@ -1519,6 +1851,8 @@
         el.value = prev;
       });
 
+      if (!window.appState.isAdmin) return;
+
       document.getElementById("millCount").textContent = window.appState.riceMills.length;
       document.getElementById("riceMillList").innerHTML = window.appState.riceMills
         .map((m, i) => renderMasterRow("riceMills", m, i)).join("");
@@ -1557,6 +1891,7 @@
 
     window.renderTables = function() {
       const todayStr = new Date().toISOString().split("T")[0];
+      const isAdmin = window.appState.isAdmin;
 
       // Stage 2 Filter: Pending Dumping
       const stage2List = window.appState.entries.filter(e => (e.stage || "Pending Dumping") === "Pending Dumping");
@@ -1637,8 +1972,10 @@
         `;
       }).join("") : `<tr><td colspan="9" class="p-6 text-center text-slate-400">No lots awaiting Final Weight &amp; QC Analysis.</td></tr>`;
 
-      // Complete Register + Date Range Report + Agency & Rice Mill Summaries
-      const filtered = getFilteredRegisterEntries();
+      // Complete Register (All filtered lots) vs Summaries (STRICTLY Accepted lots only)
+      const filteredAll = getFilteredRegisterEntries();
+      const acceptedFiltered = getAcceptedEntries(filteredAll);
+
       const fromDate = document.getElementById("reportFromDate").value;
       const toDate = document.getElementById("reportToDate").value;
 
@@ -1648,20 +1985,20 @@
       else if (toDate) periodText = `Report Period: Up to ${toDate}`;
       document.getElementById("reportPeriodLabel").textContent = periodText;
 
-      // Grand Totals
+      // Grand Totals (Accepted Lots Only)
       let totChallan = 0, totDumped = 0, totWt = 0;
-      filtered.forEach(e => {
+      acceptedFiltered.forEach(e => {
         totChallan += Number(e.challanBags || 0);
         totDumped += Number(e.totalDumpedBags || 0);
         totWt += Number(e.finalWeight || 0);
       });
-      document.getElementById("grandTotalLots").textContent = filtered.length;
+      document.getElementById("grandTotalLots").textContent = acceptedFiltered.length;
       document.getElementById("grandTotalChallanBags").textContent = totChallan;
       document.getElementById("grandTotalDumpedBags").textContent = totDumped;
       document.getElementById("grandTotalWeight").textContent = `${totWt.toFixed(2)} Qtl`;
 
-      // Agency-wise Summary Table
-      const agencyRows = buildGroupSummary(filtered, "agency");
+      // 1. Agency-wise Summary Table (Accepted Lots Only)
+      const agencyRows = buildGroupSummary(acceptedFiltered, "agency");
       document.getElementById("agencySummaryBody").innerHTML = agencyRows.length ? agencyRows.map(r => `
         <tr class="hover:bg-slate-50">
           <td class="p-2.5 font-semibold text-slate-800">${r.name}</td>
@@ -1672,16 +2009,16 @@
         </tr>
       `).join("") + `
         <tr class="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300">
-          <td class="p-2.5">Total</td>
-          <td class="p-2.5 text-right">${filtered.length}</td>
+          <td class="p-2.5">Total (Accepted)</td>
+          <td class="p-2.5 text-right">${acceptedFiltered.length}</td>
           <td class="p-2.5 text-right">${totChallan}</td>
           <td class="p-2.5 text-right text-blue-800">${totDumped}</td>
           <td class="p-2.5 text-right text-emerald-700">${totWt.toFixed(2)}</td>
         </tr>
-      ` : `<tr><td colspan="5" class="p-4 text-center text-slate-400">No records in selected range.</td></tr>`;
+      ` : `<tr><td colspan="5" class="p-4 text-center text-slate-400">No Accepted lots in selected range.</td></tr>`;
 
-      // Rice Mill-wise Summary Table
-      const millRows = buildGroupSummary(filtered, "riceMill");
+      // 2. Rice Mill-wise Summary Table (Accepted Lots Only)
+      const millRows = buildGroupSummary(acceptedFiltered, "riceMill");
       document.getElementById("millSummaryBody").innerHTML = millRows.length ? millRows.map(r => `
         <tr class="hover:bg-slate-50">
           <td class="p-2.5 font-semibold text-slate-800">${r.name}</td>
@@ -1692,16 +2029,46 @@
         </tr>
       `).join("") + `
         <tr class="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300">
-          <td class="p-2.5">Total</td>
-          <td class="p-2.5 text-right">${filtered.length}</td>
+          <td class="p-2.5">Total (Accepted)</td>
+          <td class="p-2.5 text-right">${acceptedFiltered.length}</td>
           <td class="p-2.5 text-right">${totChallan}</td>
           <td class="p-2.5 text-right text-blue-800">${totDumped}</td>
           <td class="p-2.5 text-right text-emerald-700">${totWt.toFixed(2)}</td>
         </tr>
-      ` : `<tr><td colspan="5" class="p-4 text-center text-slate-400">No records in selected range.</td></tr>`;
+      ` : `<tr><td colspan="5" class="p-4 text-center text-slate-400">No Accepted lots in selected range.</td></tr>`;
 
-      // Detailed Register Rows
-      document.getElementById("registerTableBody").innerHTML = filtered.length ? filtered.map(e => {
+      // 3. Gunny Crop (Rows) x Agency (Columns) Matrix Summary (Accepted Lots Only)
+      const { crops, agencies, matrix, colTotals, grandBags } = buildGunnyCropAgencyMatrix(acceptedFiltered);
+      document.getElementById("gunnyAgencyMatrixHead").innerHTML = `
+        <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+          <th class="p-2.5 font-bold text-slate-900">Gunny Crop</th>
+          ${agencies.map(a => `<th class="p-2.5 text-right font-bold text-blue-900">${a}</th>`).join("")}
+          <th class="p-2.5 text-right font-bold text-emerald-800 bg-emerald-50/70">Total Bags</th>
+        </tr>
+      `;
+
+      document.getElementById("gunnyAgencyMatrixBody").innerHTML = crops.map(crop => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-2.5 font-semibold text-slate-800 whitespace-nowrap">${crop}</td>
+          ${agencies.map(a => {
+            const val = matrix[crop][a] || 0;
+            return `<td class="p-2.5 text-right ${val > 0 ? 'font-semibold text-slate-800' : 'text-slate-400'}">${val}</td>`;
+          }).join("")}
+          <td class="p-2.5 text-right font-bold text-emerald-700 bg-emerald-50/40">${matrix[crop].rowTotal}</td>
+        </tr>
+      `).join("") + `
+        <tr class="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300">
+          <td class="p-2.5">Total Bags</td>
+          ${agencies.map(a => `<td class="p-2.5 text-right text-blue-800">${colTotals[a] || 0}</td>`).join("")}
+          <td class="p-2.5 text-right text-emerald-800 bg-emerald-100/70">${grandBags}</td>
+        </tr>
+      `;
+
+      // Show/Hide Actions column header based on Admin role
+      document.getElementById("registerActionsHeader").classList.toggle("hidden", !isAdmin);
+
+      // Detailed Register Rows (Shows all lots matching date/keyword filter)
+      document.getElementById("registerTableBody").innerHTML = filteredAll.length ? filteredAll.map(e => {
         const gunnyStr = Object.entries(e.gunnyBreakdown || {}).map(([k, v]) => `${k}: ${v}`).join(", ");
         const stage = e.stage || "Pending Dumping";
         let statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold badge-stage1">1. Pending Dumping</span>`;
@@ -1713,6 +2080,18 @@
         }
 
         const isConfirmingDel = window.appState.confirmingDeleteEntryId === e.id;
+        const adminActionsCell = isAdmin ? `
+          <td class="p-3 whitespace-nowrap space-x-2">
+            ${isConfirmingDel ? `
+              <button type="button" onclick="confirmDeleteEntry('${e.id}')" class="bg-red-600 text-white px-2 py-0.5 rounded text-[11px] font-semibold">Confirm Del</button>
+              <button type="button" onclick="cancelDeleteEntry()" class="bg-slate-200 text-slate-700 px-2 py-0.5 rounded text-[11px]">Cancel</button>
+            ` : `
+              <button type="button" onclick="openFullLotEditor('${e.id}')" class="bg-blue-50 text-blue-700 hover:bg-blue-100 px-2.5 py-1 rounded font-semibold">Edit</button>
+              <button type="button" onclick="requestDeleteEntry('${e.id}')" class="text-red-600 hover:underline font-medium">Delete</button>
+            `}
+          </td>
+        ` : "";
+
         return `
           <tr class="hover:bg-slate-50">
             <td class="p-3 font-bold text-slate-900">
@@ -1733,18 +2112,10 @@
             <td class="p-3 whitespace-nowrap">${e.analysisDate || "-"}</td>
             <td class="p-3 font-semibold">${e.moistureContent !== undefined && e.moistureContent !== "" ? e.moistureContent + "%" : "-"}</td>
             <td class="p-3 whitespace-nowrap">${statusBadge}</td>
-            <td class="p-3 whitespace-nowrap space-x-2">
-              ${isConfirmingDel ? `
-                <button type="button" onclick="confirmDeleteEntry('${e.id}')" class="bg-red-600 text-white px-2 py-0.5 rounded text-[11px] font-semibold">Confirm Del</button>
-                <button type="button" onclick="cancelDeleteEntry()" class="bg-slate-200 text-slate-700 px-2 py-0.5 rounded text-[11px]">Cancel</button>
-              ` : `
-                <button type="button" onclick="openFullLotEditor('${e.id}')" class="bg-blue-50 text-blue-700 hover:bg-blue-100 px-2.5 py-1 rounded font-semibold">Edit</button>
-                <button type="button" onclick="requestDeleteEntry('${e.id}')" class="text-red-600 hover:underline font-medium">Delete</button>
-              `}
-            </td>
+            ${adminActionsCell}
           </tr>
         `;
-      }).join("") : `<tr><td colspan="11" class="p-6 text-center text-slate-400">No records match the selected date range or search filter.</td></tr>`;
+      }).join("") : `<tr><td colspan="${isAdmin ? 11 : 10}" class="p-6 text-center text-slate-400">No records match the selected date range or search filter.</td></tr>`;
     };
 
     window.openPhotoModal = function(lot, url) {
@@ -1753,7 +2124,7 @@
       document.getElementById("photoModal").classList.remove("hidden");
     };
 
-    // ==================== MULTI-SHEET EXCEL & CSV EXPORT (RESPECTS DATE FILTER) ====================
+    // ==================== MULTI-SHEET EXCEL & CSV EXPORT ====================
     window.exportData = function(format) {
       const targetEntries = getFilteredRegisterEntries();
       if (!targetEntries.length) {
@@ -1774,30 +2145,47 @@
         "Final Weight (Qtl)": e.finalWeight !== undefined && e.finalWeight !== "" ? e.finalWeight : "",
         "Analysis Date": e.analysisDate || "",
         "Moisture (%)": e.moistureContent !== undefined && e.moistureContent !== "" ? e.moistureContent : "",
-        "Result": e.qcResult || e.stage || ""
+        "Result": e.qcResult || e.stage || "",
+        "Updated By": e.updatedBy || ""
       }));
 
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(detailRows), "Dumping_Register");
 
       if (format === "xlsx") {
-        const agencySummary = buildGroupSummary(targetEntries, "agency").map(r => ({
+        const acceptedEntries = getAcceptedEntries(targetEntries);
+
+        const agencySummary = buildGroupSummary(acceptedEntries, "agency").map(r => ({
           "Agency Name": r.name,
-          "Total Lots": r.lots,
-          "Challan Bags": r.challanBags,
-          "Dumped Bags": r.dumpedBags,
-          "Final Weight (Qtl)": Number(r.finalWeight.toFixed(2))
-        }));
-        const millSummary = buildGroupSummary(targetEntries, "riceMill").map(r => ({
-          "Rice Mill Name": r.name,
-          "Total Lots": r.lots,
+          "Accepted Lots": r.lots,
           "Challan Bags": r.challanBags,
           "Dumped Bags": r.dumpedBags,
           "Final Weight (Qtl)": Number(r.finalWeight.toFixed(2))
         }));
 
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(agencySummary), "Agency_Summary");
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(millSummary), "Rice_Mill_Summary");
+        const millSummary = buildGroupSummary(acceptedEntries, "riceMill").map(r => ({
+          "Rice Mill Name": r.name,
+          "Accepted Lots": r.lots,
+          "Challan Bags": r.challanBags,
+          "Dumped Bags": r.dumpedBags,
+          "Final Weight (Qtl)": Number(r.finalWeight.toFixed(2))
+        }));
+
+        const { crops, agencies, matrix, colTotals, grandBags } = buildGunnyCropAgencyMatrix(acceptedEntries);
+        const gunnyMatrixRows = crops.map(crop => {
+          const row = { "Gunny Crop": crop };
+          agencies.forEach(a => { row[a] = matrix[crop][a] || 0; });
+          row["Total Bags"] = matrix[crop].rowTotal;
+          return row;
+        });
+        const totalMatrixRow = { "Gunny Crop": "Total Bags" };
+        agencies.forEach(a => { totalMatrixRow[a] = colTotals[a] || 0; });
+        totalMatrixRow["Total Bags"] = grandBags;
+        gunnyMatrixRows.push(totalMatrixRow);
+
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(agencySummary), "Agency_Summary_Accepted");
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(millSummary), "Mill_Summary_Accepted");
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(gunnyMatrixRows), "Gunny_Crop_vs_Agency");
       }
 
       const fromDate = document.getElementById("reportFromDate").value;
