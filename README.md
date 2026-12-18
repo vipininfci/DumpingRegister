@@ -1,2 +1,2 @@
-# PLI
-This is PLI Calculator for FCI for the year of 2025-26
+# Dumping Register
+This Project is designed to streamline the process of Dumping and acceptance of CMR in SWC Fatehpur. 
