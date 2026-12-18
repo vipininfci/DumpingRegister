@@ -28,7 +28,7 @@
         <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-900 text-amber-300 shadow-md mx-auto">
           <i data-lucide="shield-check" class="w-8 h-8"></i>
         </div>
-        <h1 class="text-xl font-bold text-slate-900">Dumping Detail KMS 2026-27</h1
+        <h1 class="text-xl font-bold text-slate-900">Dumping Detail KMS 2026-27</h1>
         <h1 class="text-xl font-bold text-slate-900">SWC Fatehpur</h1>
         <p class="text-xs text-slate-500">Authorized Staff &amp; Admin Login of FCI</p>
       </div>
@@ -99,7 +99,7 @@
           <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">
             <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
             <span id="loggedInUserEmail">Signed In</span>
-            <span id="userRoleBadge" class="ml-1 px-1.5 py-0.2 rounded text-[10px] font-bold uppercase bg-amber-400 text-blue-950">Staff</span>
+            <span id="userRoleBadge" class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-400 text-blue-950">Staff</span>
           </span>
           <button type="button" onclick="exportData('xlsx')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
             <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Excel
@@ -317,11 +317,15 @@
           </form>
         </div>
 
-        <!-- Queue Table of Lots Pending Physical Dumping -->
+        <!-- Queue Table of Lots Pending Physical Dumping (WITH LIVE SEARCH FILTER) -->
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-          <div class="mb-4">
-            <h2 class="text-base font-bold text-slate-800">Lots Awaiting Physical Dumping (Stage 2)</h2>
-            <p class="text-xs text-slate-500">Click <b>Record Dumping</b> after physical inspection to enter Dumping Date, Stack Number, and Gunny Crop bag counts.</p>
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-800">Lots Awaiting Physical Dumping (Stage 2)</h2>
+              <p class="text-xs text-slate-500">Click <b>Record Dumping</b> after physical inspection to enter Dumping Date, Stack Number, and Gunny Crop bag counts.</p>
+            </div>
+            <input type="text" id="stage2Search" oninput="renderTables()" placeholder="Search Lot, Mill, Agency, Truck..."
+              class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-64 focus:ring-2 focus:ring-amber-500 focus:outline-none" />
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs">
@@ -342,13 +346,17 @@
         </div>
       </section>
 
-      <!-- ==================== STAGE 3: FINAL WEIGHT & QC ANALYSIS ==================== -->
+      <!-- ==================== STAGE 3: FINAL WEIGHT & QC ANALYSIS (WITH LIVE SEARCH FILTER) ==================== -->
       <section id="view-stage3" class="hidden space-y-4">
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-          <div class="mb-4">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-purple-800 bg-purple-100 px-2 py-0.5 rounded">Step 3 of 3</span>
-            <h2 class="text-base font-bold text-slate-800 mt-1">Final Weight, Analysis Date, Result &amp; Moisture Entry</h2>
-            <p class="text-xs text-slate-500">Complete weighbridge and lab moisture analysis for dumped lots to finalize the entry.</p>
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-purple-800 bg-purple-100 px-2 py-0.5 rounded">Step 3 of 3</span>
+              <h2 class="text-base font-bold text-slate-800 mt-1">Final Weight, Analysis Date, Result &amp; Moisture Entry</h2>
+              <p class="text-xs text-slate-500">Complete weighbridge and lab moisture analysis for dumped lots to finalize the entry.</p>
+            </div>
+            <input type="text" id="stage3Search" oninput="renderTables()" placeholder="Search Lot, Mill, Agency, Truck, Stack..."
+              class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-64 focus:ring-2 focus:ring-purple-500 focus:outline-none" />
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs">
@@ -479,7 +487,7 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-700 mb-1">Final Weight (Qtl)</label>
-                  <input type="number" step="0.01" id="feFinalWeight" placeholder="e.g. 290.00" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white" />
+                  <input type="number" step="any" id="feFinalWeight" placeholder="e.g. 290.03600" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white" />
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-700 mb-1">Analysis Date</label>
@@ -487,7 +495,7 @@
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-700 mb-1">Moisture (%)</label>
-                  <input type="number" step="0.1" min="0" max="30" id="feMoisture" placeholder="e.g. 13.8" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white" />
+                  <input type="number" step="any" min="0" max="30" id="feMoisture" placeholder="e.g. 13.8" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white" />
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-700 mb-1">QC Result</label>
@@ -562,7 +570,7 @@
               <span>Accepted Lots: <span id="grandTotalLots" class="text-emerald-700">0</span></span>
               <span>Challan Bags: <span id="grandTotalChallanBags" class="text-blue-800">0</span></span>
               <span>Dumped Bags: <span id="grandTotalDumpedBags" class="text-blue-800">0</span></span>
-              <span>Final Weight: <span id="grandTotalWeight" class="text-emerald-700">0.00 Qtl</span></span>
+              <span>Final Weight: <span id="grandTotalWeight" class="text-emerald-700">0.00000 Qtl</span></span>
             </div>
           </div>
         </div>
@@ -616,7 +624,7 @@
           </div>
         </div>
 
-        <!-- NEW: Gunny Crop (Rows) vs Agency (Columns) Matrix Summary (Accepted Lots Only) -->
+        <!-- Gunny Crop (Rows) vs Agency (Columns) Matrix Summary (Accepted Lots Only) -->
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-3">
             <div>
@@ -780,7 +788,7 @@
     // 2. PASTE YOUR FIREBASE WEB APP CONFIG KEYS BELOW
     // =========================================================================
     const CUSTOM_FIREBASE_CONFIG = {
-      	apiKey: "AIzaSyALg-OIy8sPgEgCFefP2Dg5EAanJHWUnA0",
+      apiKey: "AIzaSyALg-OIy8sPgEgCFefP2Dg5EAanJHWUnA0",
   	authDomain: "dumpreg-9d111.firebaseapp.com",
   	projectId: "dumpreg-9d111",
   	storageBucket: "dumpreg-9d111.firebasestorage.app",
@@ -1738,16 +1746,13 @@
       return Object.values(map).sort((a, b) => b.finalWeight - a.finalWeight || b.dumpedBags - a.dumpedBags);
     }
 
-    // Builds Gunny Crop (Rows) x Agency (Columns) matrix from Accepted lots only
     function buildGunnyCropAgencyMatrix(acceptedEntries) {
-      // Combine master agencies + any agency present in accepted entries so no data is missed
       const agencySet = new Set(window.appState.agencies);
       acceptedEntries.forEach(e => {
         if (e.agency) agencySet.add(e.agency);
       });
       const agencies = Array.from(agencySet);
 
-      // Combine predefined GUNNY_CROPS_ORDER + any extra crop keys present in records
       const cropSet = new Set(GUNNY_CROPS_ORDER);
       acceptedEntries.forEach(e => {
         Object.keys(e.gunnyBreakdown || {}).forEach(c => cropSet.add(c));
@@ -1894,9 +1899,18 @@
       const todayStr = new Date().toISOString().split("T")[0];
       const isAdmin = window.appState.isAdmin;
 
-      // Stage 2 Filter: Pending Dumping
-      const stage2List = window.appState.entries.filter(e => (e.stage || "Pending Dumping") === "Pending Dumping");
-      document.getElementById("countStage2").textContent = stage2List.length;
+      // Stage 2 Filter: Pending Dumping + Live Search Filter
+      const allStage2 = window.appState.entries.filter(e => (e.stage || "Pending Dumping") === "Pending Dumping");
+      document.getElementById("countStage2").textContent = allStage2.length;
+
+      const s2Query = (document.getElementById("stage2Search")?.value || "").toLowerCase();
+      const stage2List = allStage2.filter(e =>
+        !s2Query ||
+        (e.lotNumber || "").toLowerCase().includes(s2Query) ||
+        (e.riceMill || "").toLowerCase().includes(s2Query) ||
+        (e.agency || "").toLowerCase().includes(s2Query) ||
+        (e.truckNumber || "").toLowerCase().includes(s2Query)
+      );
 
       document.getElementById("stage2TableBody").innerHTML = stage2List.length ? stage2List.map(e => `
         <tr class="hover:bg-slate-50">
@@ -1917,11 +1931,21 @@
             <button type="button" onclick="loadStage1ForEdit('${e.id}')" class="text-blue-600 hover:underline">Edit Challan</button>
           </td>
         </tr>
-      `).join("") : `<tr><td colspan="7" class="p-6 text-center text-slate-400">No lots pending physical dumping.</td></tr>`;
+      `).join("") : `<tr><td colspan="7" class="p-6 text-center text-slate-400">No lots match your search in Stage 2.</td></tr>`;
 
-      // Stage 3 Filter: Pending QC & Weight
-      const stage3List = window.appState.entries.filter(e => e.stage === "Pending QC & Weight");
-      document.getElementById("countStage3").textContent = stage3List.length;
+      // Stage 3 Filter: Pending QC & Weight + Live Search Filter
+      const allStage3 = window.appState.entries.filter(e => e.stage === "Pending QC & Weight");
+      document.getElementById("countStage3").textContent = allStage3.length;
+
+      const s3Query = (document.getElementById("stage3Search")?.value || "").toLowerCase();
+      const stage3List = allStage3.filter(e =>
+        !s3Query ||
+        (e.lotNumber || "").toLowerCase().includes(s3Query) ||
+        (e.riceMill || "").toLowerCase().includes(s3Query) ||
+        (e.agency || "").toLowerCase().includes(s3Query) ||
+        (e.truckNumber || "").toLowerCase().includes(s3Query) ||
+        (e.stackNumber || "").toLowerCase().includes(s3Query)
+      );
 
       document.getElementById("stage3TableBody").innerHTML = stage3List.length ? stage3List.map(e => {
         const gunnyStr = Object.entries(e.gunnyBreakdown || {}).map(([k, v]) => `${k}: <b>${v}</b>`).join("<br>");
@@ -1941,8 +1965,8 @@
             </td>
             <td class="p-3">${gunnyStr} <div class="text-[11px] text-slate-500">Total: ${e.totalDumpedBags || 0} Bags</div></td>
             <td class="p-3">
-              <input type="number" step="0.01" id="s3_wt_${e.id}" value="${e.finalWeight || ''}" placeholder="Qtl (e.g. 290.00)"
-                class="w-28 border border-slate-300 rounded px-2 py-1 text-xs font-semibold focus:ring-2 focus:ring-purple-500 focus:outline-none" />
+              <input type="number" step="any" id="s3_wt_${e.id}" value="${e.finalWeight || ''}" placeholder="Qtl (e.g. 290.03600)"
+                class="w-32 border border-slate-300 rounded px-2 py-1 text-xs font-semibold focus:ring-2 focus:ring-purple-500 focus:outline-none" />
             </td>
             <td class="p-3">
               <input type="date" id="s3_date_${e.id}" value="${e.analysisDate || todayStr}"
@@ -1950,7 +1974,7 @@
             </td>
             <td class="p-3">
               <div class="flex items-center gap-1">
-                <input type="number" step="0.1" min="0" max="30" id="s3_moist_${e.id}" value="${e.moistureContent || ''}" placeholder="13.8"
+                <input type="number" step="any" min="0" max="30" id="s3_moist_${e.id}" value="${e.moistureContent || ''}" placeholder="13.8"
                   class="w-16 border border-slate-300 rounded px-2 py-1 text-xs font-semibold focus:ring-2 focus:ring-purple-500 focus:outline-none" />
                 <span class="font-semibold text-slate-500">%</span>
               </div>
@@ -1971,7 +1995,7 @@
             </td>
           </tr>
         `;
-      }).join("") : `<tr><td colspan="9" class="p-6 text-center text-slate-400">No lots awaiting Final Weight &amp; QC Analysis.</td></tr>`;
+      }).join("") : `<tr><td colspan="9" class="p-6 text-center text-slate-400">No lots match your search in Stage 3.</td></tr>`;
 
       // Complete Register (All filtered lots) vs Summaries (STRICTLY Accepted lots only)
       const filteredAll = getFilteredRegisterEntries();
@@ -1986,7 +2010,7 @@
       else if (toDate) periodText = `Report Period: Up to ${toDate}`;
       document.getElementById("reportPeriodLabel").textContent = periodText;
 
-      // Grand Totals (Accepted Lots Only)
+      // Grand Totals (Accepted Lots Only — 5 Decimal Precision)
       let totChallan = 0, totDumped = 0, totWt = 0;
       acceptedFiltered.forEach(e => {
         totChallan += Number(e.challanBags || 0);
@@ -1996,7 +2020,7 @@
       document.getElementById("grandTotalLots").textContent = acceptedFiltered.length;
       document.getElementById("grandTotalChallanBags").textContent = totChallan;
       document.getElementById("grandTotalDumpedBags").textContent = totDumped;
-      document.getElementById("grandTotalWeight").textContent = `${totWt.toFixed(2)} Qtl`;
+      document.getElementById("grandTotalWeight").textContent = `${totWt.toFixed(5)} Qtl`;
 
       // 1. Agency-wise Summary Table (Accepted Lots Only)
       const agencyRows = buildGroupSummary(acceptedFiltered, "agency");
@@ -2006,7 +2030,7 @@
           <td class="p-2.5 text-right font-medium">${r.lots}</td>
           <td class="p-2.5 text-right">${r.challanBags}</td>
           <td class="p-2.5 text-right font-semibold text-blue-800">${r.dumpedBags}</td>
-          <td class="p-2.5 text-right font-bold text-emerald-700">${r.finalWeight.toFixed(2)}</td>
+          <td class="p-2.5 text-right font-bold text-emerald-700">${r.finalWeight.toFixed(5)}</td>
         </tr>
       `).join("") + `
         <tr class="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300">
@@ -2014,7 +2038,7 @@
           <td class="p-2.5 text-right">${acceptedFiltered.length}</td>
           <td class="p-2.5 text-right">${totChallan}</td>
           <td class="p-2.5 text-right text-blue-800">${totDumped}</td>
-          <td class="p-2.5 text-right text-emerald-700">${totWt.toFixed(2)}</td>
+          <td class="p-2.5 text-right text-emerald-700">${totWt.toFixed(5)}</td>
         </tr>
       ` : `<tr><td colspan="5" class="p-4 text-center text-slate-400">No Accepted lots in selected range.</td></tr>`;
 
@@ -2026,7 +2050,7 @@
           <td class="p-2.5 text-right font-medium">${r.lots}</td>
           <td class="p-2.5 text-right">${r.challanBags}</td>
           <td class="p-2.5 text-right font-semibold text-blue-800">${r.dumpedBags}</td>
-          <td class="p-2.5 text-right font-bold text-emerald-700">${r.finalWeight.toFixed(2)}</td>
+          <td class="p-2.5 text-right font-bold text-emerald-700">${r.finalWeight.toFixed(5)}</td>
         </tr>
       `).join("") + `
         <tr class="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300">
@@ -2034,7 +2058,7 @@
           <td class="p-2.5 text-right">${acceptedFiltered.length}</td>
           <td class="p-2.5 text-right">${totChallan}</td>
           <td class="p-2.5 text-right text-blue-800">${totDumped}</td>
-          <td class="p-2.5 text-right text-emerald-700">${totWt.toFixed(2)}</td>
+          <td class="p-2.5 text-right text-emerald-700">${totWt.toFixed(5)}</td>
         </tr>
       ` : `<tr><td colspan="5" class="p-4 text-center text-slate-400">No Accepted lots in selected range.</td></tr>`;
 
@@ -2068,7 +2092,7 @@
       // Show/Hide Actions column header based on Admin role
       document.getElementById("registerActionsHeader").classList.toggle("hidden", !isAdmin);
 
-      // Detailed Register Rows (Shows all lots matching date/keyword filter)
+      // Detailed Register Rows (Shows all lots matching date/keyword filter — 5 Decimal Weight)
       document.getElementById("registerTableBody").innerHTML = filteredAll.length ? filteredAll.map(e => {
         const gunnyStr = Object.entries(e.gunnyBreakdown || {}).map(([k, v]) => `${k}: ${v}`).join(", ");
         const stage = e.stage || "Pending Dumping";
@@ -2109,7 +2133,7 @@
             <td class="p-3">
               ${gunnyStr ? `${gunnyStr} <span class="font-bold">(${e.totalDumpedBags} Bags)</span>` : `<span class="text-slate-400">Challan: ${e.challanBags || 0} Bags</span>`}
             </td>
-            <td class="p-3 font-semibold">${e.finalWeight !== undefined && e.finalWeight !== "" ? e.finalWeight + " Qtl" : "-"}</td>
+            <td class="p-3 font-semibold">${e.finalWeight !== undefined && e.finalWeight !== "" ? Number(e.finalWeight).toFixed(5) + " Qtl" : "-"}</td>
             <td class="p-3 whitespace-nowrap">${e.analysisDate || "-"}</td>
             <td class="p-3 font-semibold">${e.moistureContent !== undefined && e.moistureContent !== "" ? e.moistureContent + "%" : "-"}</td>
             <td class="p-3 whitespace-nowrap">${statusBadge}</td>
@@ -2143,7 +2167,7 @@
         "Stack Number": e.stackNumber || "",
         "Gunny Crop Breakdown": Object.entries(e.gunnyBreakdown || {}).map(([k, v]) => `${k}: ${v}`).join(" | "),
         "Total Dumped Bags": e.totalDumpedBags || 0,
-        "Final Weight (Qtl)": e.finalWeight !== undefined && e.finalWeight !== "" ? e.finalWeight : "",
+        "Final Weight (Qtl)": e.finalWeight !== undefined && e.finalWeight !== "" ? Number(e.finalWeight) : "",
         "Analysis Date": e.analysisDate || "",
         "Moisture (%)": e.moistureContent !== undefined && e.moistureContent !== "" ? e.moistureContent : "",
         "Result": e.qcResult || e.stage || "",
@@ -2161,7 +2185,7 @@
           "Accepted Lots": r.lots,
           "Challan Bags": r.challanBags,
           "Dumped Bags": r.dumpedBags,
-          "Final Weight (Qtl)": Number(r.finalWeight.toFixed(2))
+          "Final Weight (Qtl)": Number(r.finalWeight.toFixed(5))
         }));
 
         const millSummary = buildGroupSummary(acceptedEntries, "riceMill").map(r => ({
@@ -2169,7 +2193,7 @@
           "Accepted Lots": r.lots,
           "Challan Bags": r.challanBags,
           "Dumped Bags": r.dumpedBags,
-          "Final Weight (Qtl)": Number(r.finalWeight.toFixed(2))
+          "Final Weight (Qtl)": Number(r.finalWeight.toFixed(5))
         }));
 
         const { crops, agencies, matrix, colTotals, grandBags } = buildGunnyCropAgencyMatrix(acceptedEntries);
