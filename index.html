@@ -17,6 +17,8 @@
     .badge-stage2 { background-color: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
     .badge-accepted { background-color: #dcfce7; color: #166534; border: 1px solid #22c55e; }
     .badge-rejected { background-color: #fee2e2; color: #991b1b; border: 1px solid #ef4444; }
+    .chevron-icon { transition: transform 0.2s ease; }
+    .chevron-collapsed { transform: rotate(-90deg); }
   </style>
 </head>
 <body class="text-slate-800">
@@ -379,8 +381,8 @@
         </div>
       </section>
 
-      <!-- ==================== COMPLETE REGISTER, DATE REPORT & ACCEPTED SUMMARIES ==================== -->
-      <section id="view-register" class="hidden space-y-6">
+      <!-- ==================== COMPLETE REGISTER, DATE REPORT & SUMMARIES ==================== -->
+      <section id="view-register" class="hidden space-y-5">
 
         <!-- Unified Full-Lot Edit Drawer (Admin Only) -->
         <div id="fullEditCard" class="hidden bg-white rounded-xl shadow-md border-2 border-blue-600 p-6">
@@ -531,8 +533,8 @@
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
           <div class="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 class="text-base font-bold text-slate-800">Date-Range Report &amp; Accepted Lots Summary</h2>
-              <p class="text-xs text-slate-500">Summary tables below calculate totals strictly from <b>Accepted</b> lots within the selected Dumping Date range.</p>
+              <h2 class="text-base font-bold text-slate-800">Date-Range Report &amp; Summary Generator</h2>
+              <p class="text-xs text-slate-500">Filter records between two Dumping Dates. Click any table header below to collapse or expand it.</p>
             </div>
 
             <div class="flex flex-wrap items-end gap-3">
@@ -571,105 +573,186 @@
               <span>Challan Bags: <span id="grandTotalChallanBags" class="text-blue-800">0</span></span>
               <span>Dumped Bags: <span id="grandTotalDumpedBags" class="text-blue-800">0</span></span>
               <span>Final Weight: <span id="grandTotalWeight" class="text-emerald-700">0.00000 Qtl</span></span>
+              <span class="text-red-700">Rejected Lots: <span id="grandTotalRejectedLots">0</span></span>
             </div>
           </div>
         </div>
 
-        <!-- Agency-wise & Rice Mill-wise Summary Tables (Accepted Lots Only) -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
+        <!-- 1 & 2. Collapsible Agency-wise & Rice Mill-wise Accepted Summaries -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+
+          <!-- Table 1: Agency-wise Summary (Accepted Lots) -->
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <button type="button" onclick="toggleTableCard('bodyAgencySummary', 'chevAgencySummary')"
+              class="w-full px-5 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-slate-50 transition">
               <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-                <i data-lucide="building-2" class="w-4 h-4 text-emerald-600"></i> Agency-wise Summary (Accepted Lots)
+                <i data-lucide="building-2" class="w-4 h-4 text-emerald-600"></i>
+                Agency-wise Summary (Accepted Lots)
               </h3>
-              <span class="text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-semibold">Accepted Only</span>
-            </div>
-            <div class="overflow-x-auto max-h-64 overflow-y-auto">
-              <table class="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
-                    <th class="p-2.5">Agency Name</th>
-                    <th class="p-2.5 text-right">Accepted Lots</th>
-                    <th class="p-2.5 text-right">Challan Bags</th>
-                    <th class="p-2.5 text-right">Dumped Bags</th>
-                    <th class="p-2.5 text-right">Final Weight (Qtl)</th>
-                  </tr>
-                </thead>
-                <tbody id="agencySummaryBody" class="divide-y divide-slate-200"></tbody>
-              </table>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-semibold uppercase">Accepted Only</span>
+                <i data-lucide="chevron-down" id="chevAgencySummary" class="w-4 h-4 text-slate-500 chevron-icon"></i>
+              </div>
+            </button>
+            <div id="bodyAgencySummary" class="px-5 pb-4 pt-1 border-t border-slate-100">
+              <div class="overflow-x-auto max-h-64 overflow-y-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                      <th class="p-2.5">Agency Name</th>
+                      <th class="p-2.5 text-right">Accepted Lots</th>
+                      <th class="p-2.5 text-right">Challan Bags</th>
+                      <th class="p-2.5 text-right">Dumped Bags</th>
+                      <th class="p-2.5 text-right">Final Weight (Qtl)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="agencySummaryBody" class="divide-y divide-slate-200"></tbody>
+                </table>
+              </div>
             </div>
           </div>
 
-          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
+          <!-- Table 2: Rice Mill-wise Summary (Accepted Lots) -->
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <button type="button" onclick="toggleTableCard('bodyMillSummary', 'chevMillSummary')"
+              class="w-full px-5 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-slate-50 transition">
               <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-                <i data-lucide="factory" class="w-4 h-4 text-blue-600"></i> Rice Mill-wise Summary (Accepted Lots)
+                <i data-lucide="factory" class="w-4 h-4 text-blue-600"></i>
+                Rice Mill-wise Summary (Accepted Lots)
               </h3>
-              <span class="text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-semibold">Accepted Only</span>
-            </div>
-            <div class="overflow-x-auto max-h-64 overflow-y-auto">
-              <table class="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
-                    <th class="p-2.5">Rice Mill Name</th>
-                    <th class="p-2.5 text-right">Accepted Lots</th>
-                    <th class="p-2.5 text-right">Challan Bags</th>
-                    <th class="p-2.5 text-right">Dumped Bags</th>
-                    <th class="p-2.5 text-right">Final Weight (Qtl)</th>
-                  </tr>
-                </thead>
-                <tbody id="millSummaryBody" class="divide-y divide-slate-200"></tbody>
-              </table>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-semibold uppercase">Accepted Only</span>
+                <i data-lucide="chevron-down" id="chevMillSummary" class="w-4 h-4 text-slate-500 chevron-icon"></i>
+              </div>
+            </button>
+            <div id="bodyMillSummary" class="px-5 pb-4 pt-1 border-t border-slate-100">
+              <div class="overflow-x-auto max-h-64 overflow-y-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                      <th class="p-2.5">Rice Mill Name</th>
+                      <th class="p-2.5 text-right">Accepted Lots</th>
+                      <th class="p-2.5 text-right">Challan Bags</th>
+                      <th class="p-2.5 text-right">Dumped Bags</th>
+                      <th class="p-2.5 text-right">Final Weight (Qtl)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="millSummaryBody" class="divide-y divide-slate-200"></tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Gunny Crop (Rows) vs Agency (Columns) Matrix Summary (Accepted Lots Only) -->
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-3">
+        <!-- 3. Collapsible Gunny Crop × Agency Summary (Accepted Lots Only) -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <button type="button" onclick="toggleTableCard('bodyGunnyMatrix', 'chevGunnyMatrix')"
+            class="w-full px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 text-left hover:bg-slate-50 transition">
             <div>
               <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-                <i data-lucide="grid" class="w-4 h-4 text-blue-700"></i> Gunny Crop &times; Agency Summary (Dumped Bags — Accepted Lots)
+                <i data-lucide="grid" class="w-4 h-4 text-blue-700"></i>
+                Gunny Crop &times; Agency Summary (Dumped Bags — Accepted Lots)
               </h3>
-              <p class="text-[11px] text-slate-500">Rows show Gunny Crop seasons; Columns show Agencies for all Accepted lots in the selected period.</p>
+              <p class="text-[11px] text-slate-500">Rows show Gunny Crop seasons; Columns show Agencies for Accepted lots in the selected period.</p>
             </div>
-            <span class="text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-semibold">Accepted Only</span>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead id="gunnyAgencyMatrixHead"></thead>
-              <tbody id="gunnyAgencyMatrixBody" class="divide-y divide-slate-200"></tbody>
-            </table>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-semibold uppercase">Accepted Only</span>
+              <i data-lucide="chevron-down" id="chevGunnyMatrix" class="w-4 h-4 text-slate-500 chevron-icon"></i>
+            </div>
+          </button>
+          <div id="bodyGunnyMatrix" class="px-5 pb-4 pt-1 border-t border-slate-100">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead id="gunnyAgencyMatrixHead"></thead>
+                <tbody id="gunnyAgencyMatrixBody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
           </div>
         </div>
 
-        <!-- Complete Register Table (Shows All Lots Across All Stages) -->
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-          <div class="mb-4">
-            <h2 class="text-base font-bold text-slate-800">Detailed Dumping Register (KMS 2026-27)</h2>
-            <p class="text-xs text-slate-500" id="registerSubtitle">View all lot records across stages.</p>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
-                  <th class="p-3">Lot No.</th>
-                  <th class="p-3">Agency / Rice Mill</th>
-                  <th class="p-3">Truck No.</th>
-                  <th class="p-3">Dumping Date</th>
-                  <th class="p-3">Stack No.</th>
-                  <th class="p-3">Gunny Crop &amp; Bags</th>
-                  <th class="p-3">Final Wt (Qtl)</th>
-                  <th class="p-3">Analysis Date</th>
-                  <th class="p-3">Moisture %</th>
-                  <th class="p-3">Result / Stage</th>
-                  <th class="p-3" id="registerActionsHeader">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="registerTableBody" class="divide-y divide-slate-200"></tbody>
-            </table>
+        <!-- 4. NEW Collapsible Rice Mill-wise Rejected Lots Summary -->
+        <div class="bg-white rounded-xl shadow-sm border border-red-200 overflow-hidden">
+          <button type="button" onclick="toggleTableCard('bodyMillRejected', 'chevMillRejected')"
+            class="w-full px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 text-left hover:bg-red-50/40 transition">
+            <div>
+              <h3 class="text-sm font-bold text-red-900 flex items-center gap-1.5">
+                <i data-lucide="x-circle" class="w-4 h-4 text-red-600"></i>
+                Rice Mill-wise Rejected Lots
+              </h3>
+              <p class="text-[11px] text-slate-500">Summary of Rejected lots grouped by Rice Mill for the selected period.</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="rejectedMillBadgeCount" class="text-[10px] bg-red-100 text-red-800 border border-red-300 px-2 py-0.5 rounded font-bold uppercase">0 Rejected Lots</span>
+              <i data-lucide="chevron-down" id="chevMillRejected" class="w-4 h-4 text-red-600 chevron-icon"></i>
+            </div>
+          </button>
+          <div id="bodyMillRejected" class="px-5 pb-4 pt-1 border-t border-red-100">
+            <div class="overflow-x-auto max-h-64 overflow-y-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-red-50 text-red-900 border-b border-red-200">
+                    <th class="p-2.5">Rice Mill Name</th>
+                    <th class="p-2.5 text-right">Rejected Lots</th>
+                    <th class="p-2.5 text-right">Challan Bags</th>
+                    <th class="p-2.5 text-right">Dumped Bags</th>
+                    <th class="p-2.5 text-right">Final Weight (Qtl)</th>
+                  </tr>
+                </thead>
+                <tbody id="millRejectedBody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
           </div>
         </div>
+
+        <!-- 5. Collapsible Detailed Dumping Register (WITH LIVE RESULT/STAGE FILTER) -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div onclick="toggleTableCard('bodyDetailedRegister', 'chevDetailedRegister')"
+            class="w-full px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 cursor-pointer hover:bg-slate-50 transition">
+            <div>
+              <h2 class="text-base font-bold text-slate-800">Detailed Dumping Register (KMS 2026-27)</h2>
+              <p class="text-xs text-slate-500" id="registerSubtitle">View all lot records across stages.</p>
+            </div>
+            <div class="flex items-center gap-3 shrink-0" onclick="event.stopPropagation()">
+              <div class="flex items-center gap-1.5">
+                <label for="registerStageFilter" class="text-[11px] font-semibold text-slate-600 whitespace-nowrap">Result / Stage:</label>
+                <select id="registerStageFilter" onchange="renderTables()"
+                  class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                  <option value="ALL">All Lots</option>
+                  <option value="Pending Dumping">1. Pending Dumping</option>
+                  <option value="Pending QC & Weight">2. Pending QC &amp; Weight</option>
+                  <option value="Accepted">Accepted</option>
+                  <option value="Rejected">Rejected</option>
+                </select>
+              </div>
+              <button type="button" onclick="toggleTableCard('bodyDetailedRegister', 'chevDetailedRegister')" class="p-1 rounded hover:bg-slate-200" title="Collapse / Expand Table">
+                <i data-lucide="chevron-down" id="chevDetailedRegister" class="w-4 h-4 text-slate-600 chevron-icon"></i>
+              </button>
+            </div>
+          </div>
+          <div id="bodyDetailedRegister" class="px-5 pb-5 pt-2 border-t border-slate-100">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                    <th class="p-3">Lot No.</th>
+                    <th class="p-3">Agency / Rice Mill</th>
+                    <th class="p-3">Truck No.</th>
+                    <th class="p-3">Dumping Date</th>
+                    <th class="p-3">Stack No.</th>
+                    <th class="p-3">Gunny Crop &amp; Bags</th>
+                    <th class="p-3">Final Wt (Qtl)</th>
+                    <th class="p-3">Analysis Date</th>
+                    <th class="p-3">Moisture %</th>
+                    <th class="p-3">Result / Stage</th>
+                    <th class="p-3" id="registerActionsHeader">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="registerTableBody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
       </section>
 
       <!-- ==================== ADMIN ONLY: MASTERS & TAB RULES ==================== -->
@@ -788,7 +871,7 @@
     // 2. PASTE YOUR FIREBASE WEB APP CONFIG KEYS BELOW
     // =========================================================================
     const CUSTOM_FIREBASE_CONFIG = {
-      apiKey: "AIzaSyALg-OIy8sPgEgCFefP2Dg5EAanJHWUnA0",
+	apiKey: "AIzaSyALg-OIy8sPgEgCFefP2Dg5EAanJHWUnA0",
   	authDomain: "dumpreg-9d111.firebaseapp.com",
   	projectId: "dumpreg-9d111",
   	storageBucket: "dumpreg-9d111.firebasestorage.app",
@@ -830,6 +913,17 @@
       existingPhotoUrl: "",
       feSelectedPhotoFile: null,
       feExistingPhotoUrl: ""
+    };
+
+    // Collapsible Table Card Toggle
+    window.toggleTableCard = function(bodyId, chevronId) {
+      const bodyEl = document.getElementById(bodyId);
+      const chevEl = document.getElementById(chevronId);
+      if (!bodyEl) return;
+      const isHidden = bodyEl.classList.toggle("hidden");
+      if (chevEl) {
+        chevEl.classList.toggle("chevron-collapsed", isHidden);
+      }
     };
 
     function checkIsAdmin(email) {
@@ -1698,11 +1792,13 @@
       await syncConfigToCloud("Rule deleted.");
     };
 
-    // ==================== DATE-RANGE REPORT & ACCEPTED SUMMARIES HELPERS ====================
+    // ==================== DATE-RANGE REPORT & SUMMARY HELPERS ====================
     window.clearReportFilters = function() {
       document.getElementById("reportFromDate").value = "";
       document.getElementById("reportToDate").value = "";
       document.getElementById("registerSearch").value = "";
+      const stageFilterEl = document.getElementById("registerStageFilter");
+      if (stageFilterEl) stageFilterEl.value = "ALL";
       renderTables();
     };
 
@@ -1731,9 +1827,23 @@
       return entries.filter(e => e.qcResult === "Accepted");
     }
 
-    function buildGroupSummary(acceptedEntries, groupKey) {
+    function getRejectedEntries(entries) {
+      return entries.filter(e => e.qcResult === "Rejected");
+    }
+
+    function applyStageFilter(entries) {
+      const filterVal = document.getElementById("registerStageFilter")?.value || "ALL";
+      if (filterVal === "ALL") return entries;
+      if (filterVal === "Accepted") return entries.filter(e => e.qcResult === "Accepted");
+      if (filterVal === "Rejected") return entries.filter(e => e.qcResult === "Rejected");
+      if (filterVal === "Pending Dumping") return entries.filter(e => (e.stage || "Pending Dumping") === "Pending Dumping");
+      if (filterVal === "Pending QC & Weight") return entries.filter(e => e.stage === "Pending QC & Weight");
+      return entries;
+    }
+
+    function buildGroupSummary(entriesList, groupKey) {
       const map = {};
-      acceptedEntries.forEach(e => {
+      entriesList.forEach(e => {
         const label = e[groupKey] || "Unspecified";
         if (!map[label]) {
           map[label] = { name: label, lots: 0, challanBags: 0, dumpedBags: 0, finalWeight: 0 };
@@ -1997,9 +2107,11 @@
         `;
       }).join("") : `<tr><td colspan="9" class="p-6 text-center text-slate-400">No lots match your search in Stage 3.</td></tr>`;
 
-      // Complete Register (All filtered lots) vs Summaries (STRICTLY Accepted lots only)
+      // Complete Register Date + Search Filter
       const filteredAll = getFilteredRegisterEntries();
       const acceptedFiltered = getAcceptedEntries(filteredAll);
+      const rejectedFiltered = getRejectedEntries(filteredAll);
+      const detailedRows = applyStageFilter(filteredAll);
 
       const fromDate = document.getElementById("reportFromDate").value;
       const toDate = document.getElementById("reportToDate").value;
@@ -2021,6 +2133,7 @@
       document.getElementById("grandTotalChallanBags").textContent = totChallan;
       document.getElementById("grandTotalDumpedBags").textContent = totDumped;
       document.getElementById("grandTotalWeight").textContent = `${totWt.toFixed(5)} Qtl`;
+      document.getElementById("grandTotalRejectedLots").textContent = rejectedFiltered.length;
 
       // 1. Agency-wise Summary Table (Accepted Lots Only)
       const agencyRows = buildGroupSummary(acceptedFiltered, "agency");
@@ -2089,11 +2202,40 @@
         </tr>
       `;
 
+      // 4. Rice Mill-wise Rejected Lots Summary Table
+      let rejChallan = 0, rejDumped = 0, rejWt = 0;
+      rejectedFiltered.forEach(e => {
+        rejChallan += Number(e.challanBags || 0);
+        rejDumped += Number(e.totalDumpedBags || 0);
+        rejWt += Number(e.finalWeight || 0);
+      });
+      document.getElementById("rejectedMillBadgeCount").textContent =
+        `${rejectedFiltered.length} Rejected Lot${rejectedFiltered.length === 1 ? '' : 's'}`;
+
+      const millRejRows = buildGroupSummary(rejectedFiltered, "riceMill");
+      document.getElementById("millRejectedBody").innerHTML = millRejRows.length ? millRejRows.map(r => `
+        <tr class="hover:bg-red-50/40">
+          <td class="p-2.5 font-semibold text-slate-800">${r.name}</td>
+          <td class="p-2.5 text-right font-bold text-red-700">${r.lots}</td>
+          <td class="p-2.5 text-right">${r.challanBags}</td>
+          <td class="p-2.5 text-right font-semibold text-blue-800">${r.dumpedBags}</td>
+          <td class="p-2.5 text-right font-bold text-red-700">${r.finalWeight.toFixed(5)}</td>
+        </tr>
+      `).join("") + `
+        <tr class="bg-red-50 font-bold text-red-950 border-t-2 border-red-200">
+          <td class="p-2.5">Total (Rejected)</td>
+          <td class="p-2.5 text-right">${rejectedFiltered.length}</td>
+          <td class="p-2.5 text-right">${rejChallan}</td>
+          <td class="p-2.5 text-right text-blue-900">${rejDumped}</td>
+          <td class="p-2.5 text-right">${rejWt.toFixed(5)}</td>
+        </tr>
+      ` : `<tr><td colspan="5" class="p-4 text-center text-slate-400">No Rejected lots in selected range.</td></tr>`;
+
       // Show/Hide Actions column header based on Admin role
       document.getElementById("registerActionsHeader").classList.toggle("hidden", !isAdmin);
 
-      // Detailed Register Rows (Shows all lots matching date/keyword filter — 5 Decimal Weight)
-      document.getElementById("registerTableBody").innerHTML = filteredAll.length ? filteredAll.map(e => {
+      // 5. Detailed Register Rows (Applies Date + Keyword + Result/Stage Filter — 5 Decimal Weight)
+      document.getElementById("registerTableBody").innerHTML = detailedRows.length ? detailedRows.map(e => {
         const gunnyStr = Object.entries(e.gunnyBreakdown || {}).map(([k, v]) => `${k}: ${v}`).join(", ");
         const stage = e.stage || "Pending Dumping";
         let statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold badge-stage1">1. Pending Dumping</span>`;
@@ -2140,7 +2282,7 @@
             ${adminActionsCell}
           </tr>
         `;
-      }).join("") : `<tr><td colspan="${isAdmin ? 11 : 10}" class="p-6 text-center text-slate-400">No records match the selected date range or search filter.</td></tr>`;
+      }).join("") : `<tr><td colspan="${isAdmin ? 11 : 10}" class="p-6 text-center text-slate-400">No records match the selected filters.</td></tr>`;
     };
 
     window.openPhotoModal = function(lot, url) {
@@ -2152,12 +2294,13 @@
     // ==================== MULTI-SHEET EXCEL & CSV EXPORT ====================
     window.exportData = function(format) {
       const targetEntries = getFilteredRegisterEntries();
+      const detailedEntries = applyStageFilter(targetEntries);
       if (!targetEntries.length) {
         showToast("No records available in the current filter to export.", "warning");
         return;
       }
 
-      const detailRows = targetEntries.map(e => ({
+      const detailRows = detailedEntries.map(e => ({
         "Lot No": e.lotNumber,
         "Challan Bags": e.challanBags || 0,
         "Agency": e.agency,
@@ -2179,6 +2322,7 @@
 
       if (format === "xlsx") {
         const acceptedEntries = getAcceptedEntries(targetEntries);
+        const rejectedEntries = getRejectedEntries(targetEntries);
 
         const agencySummary = buildGroupSummary(acceptedEntries, "agency").map(r => ({
           "Agency Name": r.name,
@@ -2191,6 +2335,14 @@
         const millSummary = buildGroupSummary(acceptedEntries, "riceMill").map(r => ({
           "Rice Mill Name": r.name,
           "Accepted Lots": r.lots,
+          "Challan Bags": r.challanBags,
+          "Dumped Bags": r.dumpedBags,
+          "Final Weight (Qtl)": Number(r.finalWeight.toFixed(5))
+        }));
+
+        const millRejectedSummary = buildGroupSummary(rejectedEntries, "riceMill").map(r => ({
+          "Rice Mill Name": r.name,
+          "Rejected Lots": r.lots,
           "Challan Bags": r.challanBags,
           "Dumped Bags": r.dumpedBags,
           "Final Weight (Qtl)": Number(r.finalWeight.toFixed(5))
@@ -2211,6 +2363,7 @@
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(agencySummary), "Agency_Summary_Accepted");
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(millSummary), "Mill_Summary_Accepted");
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(gunnyMatrixRows), "Gunny_Crop_vs_Agency");
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(millRejectedSummary), "Mill_Rejected_Lots");
       }
 
       const fromDate = document.getElementById("reportFromDate").value;
