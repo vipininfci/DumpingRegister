@@ -2117,6 +2117,117 @@
             }
         };
 
+        function updateTransactionFieldVisibility() {
+            const isIn = state.activeDaily === 'INFLOW';
+            const receiptType = getVal('tx-receipt-type') || 'MOVEMENT';
+            const issueType = getVal('tx-issue-type') || 'TRANSFER_OUT';
+
+            const isMovementIn = isIn && receiptType === 'MOVEMENT';
+            const isProcurement = isIn && receiptType === 'PROCUREMENT';
+            const isTransferOut = !isIn && issueType === 'TRANSFER_OUT';
+            const isSchemeIssue = !isIn && issueType === 'SCHEME_ISSUE';
+
+            // Movement Mode & Depot (Transfer In / Transfer Out)
+            $('tx-movement-mode-wrap').classList.toggle('hidden', !(isMovementIn || isTransferOut));
+            $('tx-depot-wrap').classList.toggle('hidden', !(isMovementIn || isTransferOut));
+            setText('tx-depot-label', isMovementIn ? 'From Depot *' : 'To Depot (Optional)');
+            if ($('tx-depot')) {
+                $('tx-depot').required = isMovementIn;
+                $('tx-depot').placeholder = isMovementIn ? 'e.g. FSD Naini / From Depot' : 'e.g. FSD Mirzapur / To Depot';
+            }
+
+            // Procurement Fields (Agency & Mandi / Rice Mill)
+            $('tx-agency-wrap').classList.toggle('hidden', !isProcurement);
+            $('tx-centre-wrap').classList.toggle('hidden', !isProcurement);
+            if ($('tx-agency')) $('tx-agency').required = isProcurement;
+            if ($('tx-centre')) $('tx-centre').required = isProcurement;
+
+            // Scheme Issue Fields (Release Order + Auto-fetched Party & Scheme)
+            $('tx-ro-wrap').classList.toggle('hidden', !isSchemeIssue);
+            $('tx-ro-autofetch-wrap').classList.toggle('hidden', !isSchemeIssue);
+            if ($('tx-ro')) $('tx-ro').required = isSchemeIssue;
+
+            // Reference No. (RR/Challan for Movement/Transfer Out, Lot No. for Procurement, hidden for Scheme Issue)
+            $('tx-ref-no-wrap').classList.toggle('hidden', isSchemeIssue);
+            if ($('tx-ref-no')) {
+                $('tx-ref-no').required = !isSchemeIssue;
+                $('tx-ref-no').placeholder = isProcurement ? 'e.g. LOT-2026-01' : 'e.g. RR-102 / CH-45';
+            }
+            setText('tx-ref-label', isProcurement ? 'Lot No. *' : 'RR No. / Challan No. *');
+            setText('tx-vehicle-label', isProcurement ? 'Truck No. (Optional)' : 'Vehicle No. (Optional)');
+        }
+
+        window.onReceiptTypeChange = () => {
+            updateTransactionFieldVisibility();
+        };
+
+        window.onIssueTypeChange = () => {
+            updateTransactionFieldVisibility();
+            window.onROChange();
+        };
+
+        window.onROChange = () => {
+            const roId = getVal('tx-ro');
+            const ro = state.masters_ros.find(r => r.id === roId);
+            setVal('tx-ro-party-display', ro ? getNameById('masters_parties', ro.partyId) : '');
+            setVal('tx-ro-scheme-display', ro ? (ro.scheme || '') : '');
+        };
+
+        window.onDailyStackChange = () => {
+            const stackId = getVal('tx-stack');
+            const infoBox = $('tx-stack-info');
+            const comSel = $('tx-commodity');
+            const lockBadge = $('tx-commodity-lock-badge');
+
+            if (!stackId) {
+                infoBox.classList.add('hidden');
+                $('tx-capacity-warning').classList.add('hidden');
+                comSel.disabled = false;
+                lockBadge.classList.add('hidden');
+                return;
+            }
+
+            const pos = computeStackPositions()[stackId];
+            if (!pos) return;
+
+            infoBox.innerHTML = `
+                <span><b>Status:</b> ${pos.stackStatus}</span>
+                <span><b>Balance:</b> ${formatNum(pos.currentBags)} / ${formatNum(pos.maxBags)} Bags</span>
+                <span><b>Weight:</b> ${formatQtls(pos.currentWeightQtls)} Qtls</span>
+                <span><b>Commodity:</b> ${pos.commodityName || 'Vacant'}</span>
+            `;
+            infoBox.classList.remove('hidden');
+
+            if (pos.commodityId) {
+                comSel.value = pos.commodityId;
+                comSel.disabled = true;
+                lockBadge.classList.remove('hidden');
+            } else {
+                comSel.disabled = false;
+                lockBadge.classList.add('hidden');
+            }
+            if (window.lucide) window.lucide.createIcons();
+            window.checkCapacityWarning();
+        };
+
+        window.checkCapacityWarning = () => {
+            const warnBox = $('tx-capacity-warning');
+            const stackId = getVal('tx-stack');
+            if (!stackId || state.activeDaily !== 'INFLOW') {
+                warnBox.classList.add('hidden');
+                return;
+            }
+            const pos = computeStackPositions()[stackId];
+            const bags = parseInt(getVal('tx-bags'), 10) || 0;
+            if (pos && pos.maxBags > 0 && (pos.currentBags + bags) > pos.maxBags) {
+                const projected = pos.currentBags + bags;
+                setText('tx-capacity-warning-text', `CAPACITY EXCEEDED: New balance (${formatNum(projected)} Bags) > Max (${formatNum(pos.maxBags)} Bags). Transaction allowed.`);
+                warnBox.classList.remove('hidden');
+            } else {
+                warnBox.classList.add('hidden');
+            }
+        };
+
         window.resetDailyForm = () => {
             setVal('tx-edit-id', '');
             setVal('tx-date', todayStr());
