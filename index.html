@@ -39,10 +39,11 @@
             <form id="login-form" onsubmit="handleLogin(event)" class="p-6 space-y-4">
                 <div id="login-error" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium leading-relaxed"></div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Authorized Email</label>
-                    <input id="auth-email" type="email" required value="vipininfci@gmail.com"
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Employee ID / Number or Email</label>
+                    <input id="auth-email" type="text" required value="vipininfci@gmail.com"
                         class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
-                        placeholder="vipininfci@gmail.com">
+                        placeholder="e.g. 10234, EMP01, or vipininfci@gmail.com">
+                    <p class="text-[10px] text-slate-400 mt-1">Staff can sign in with their Employee ID / Number. Admin can use email.</p>
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
@@ -114,12 +115,15 @@
                     <button onclick="switchTab('reports')" data-nav="reports" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left">
                         <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Reports &amp; Registers
                     </button>
+                    <button id="nav-users-btn" onclick="switchTab('users')" data-nav="users" class="nav-btn hidden w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left">
+                        <i data-lucide="users" class="w-4 h-4"></i> User Management
+                    </button>
                 </nav>
             </div>
 
             <div class="p-4 border-t border-slate-800 space-y-3">
                 <div class="flex items-center gap-2.5 px-2">
-                    <div class="w-8 h-8 rounded-full bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-indigo-300 font-bold text-xs">AD</div>
+                    <div id="user-avatar-initials" class="w-8 h-8 rounded-full bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-indigo-300 font-bold text-xs">AD</div>
                     <div class="min-w-0">
                         <div id="user-email-display" class="text-xs font-semibold text-white truncate">vipininfci@gmail.com</div>
                         <div id="mode-badge" class="text-[10px] text-emerald-400 font-medium">Live Firebase</div>
@@ -603,7 +607,7 @@
                             <option value="current_stack">Current Stack Position</option>
                             <option value="daily_receipt">Daily Statement of Receipt (Transfer In &amp; Procurement)</option>
                             <option value="daily_issue">Daily Statement of Issue (Transfer Out &amp; Schemes)</option>
-                            <option value="godown_stock">Godown-wise Stock Summary (MT)</option>
+                            <option value="shed_stock">Shed-wise Stock Summary (MT)</option>
                             <option value="commodity_balance">Commodity-wise Stock Balance (MT)</option>
                             <option value="storage_loss">Storage Loss Register</option>
                             <option value="storage_gain">Storage Gain Register</option>
@@ -645,6 +649,81 @@
                 </div>
             </section>
 
+            <!-- ==================== TAB 6: USER MANAGEMENT (ADMIN ONLY) ==================== -->
+            <section id="tab-users" class="tab-section hidden space-y-6">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-base">Create Staff Account (By Employee ID / Number)</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Staff log in using their <strong>Employee ID / Number</strong> and <strong>Password</strong> on the login screen. Your Admin session stays signed in.</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold self-start sm:self-auto">Admin Only</span>
+                    </div>
+
+                    <form id="user-create-form" onsubmit="createStaffUser(event)" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Employee ID / Number *</label>
+                                <input id="uf-emp-id" type="text" required placeholder="e.g. 10234 or EMP01"
+                                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name *</label>
+                                <input id="uf-name" type="text" required placeholder="e.g. Rajesh Kumar"
+                                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Role *</label>
+                                <select id="uf-role" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <option value="Executive">Executive (Dashboard, Receipt/Issue, Reports — No Edit/Delete)</option>
+                                    <option value="Viewer">Viewer (Dashboard &amp; Reports Only)</option>
+                                    <option value="Admin">Admin (Full Rights)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Depot / Posting (Optional)</label>
+                                <input id="uf-depot" type="text" placeholder="e.g. FSD Naini"
+                                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Password (min 6 chars) *</label>
+                                <input id="uf-password" type="password" minlength="6" required placeholder="Set initial password"
+                                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-end gap-2">
+                            <button type="reset" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Clear</button>
+                            <button id="uf-submit-btn" type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow flex items-center gap-1.5">
+                                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Create Staff Account
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Provisioned Staff Directory -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                        <h3 class="font-bold text-slate-800 text-sm">Provisioned Staff Accounts</h3>
+                        <span id="users-count" class="text-xs text-slate-500 font-medium">0 users</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-50 text-[10px] uppercase font-bold text-slate-600 border-b">
+                                <tr>
+                                    <th class="px-4 py-3">Employee ID / Login</th>
+                                    <th class="px-4 py-3">Full Name</th>
+                                    <th class="px-4 py-3">Role</th>
+                                    <th class="px-4 py-3">Depot / Posting</th>
+                                    <th class="px-4 py-3">Status</th>
+                                    <th class="px-4 py-3 text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="users-tbody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
         </main>
     </div>
 
@@ -657,8 +736,11 @@
             </div>
             <form onsubmit="saveQuickNewStack(event)" class="p-5 space-y-3.5">
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Stack No. *</label>
-                    <input id="qs-stack-no" type="text" required placeholder="e.g. 1A05" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-xs font-semibold text-slate-600">Stack No. *</label>
+                        <span id="qs-shed-hint" class="text-[11px] font-bold text-indigo-600"></span>
+                    </div>
+                    <input id="qs-stack-no" type="text" required oninput="autoSelectQuickShed()" placeholder="e.g. 1A05 or 11A12" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
@@ -666,8 +748,8 @@
                         <select id="qs-godown-id" required onchange="populateQuickSheds()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Shed *</label>
-                        <select id="qs-shed-id" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Shed (Auto-fetched)</label>
+                        <select id="qs-shed-id" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select>
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
@@ -764,10 +846,12 @@
     <!-- ==================== APPLICATION SCRIPT ==================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // ---------- Firebase Configuration ----------
+        const ADMIN_EMAIL = 'vipininfci@gmail.com';
+        const EMP_DOMAIN = 'depot.local';
         const defaultFirebaseConfig = {
             apiKey: "AIzaSyDXSmVbAZJZnvnltQheM__D50AUY-3BMQ8",
             authDomain: "stock-management-and-reporting.firebaseapp.com",
@@ -780,15 +864,93 @@
         const firebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
             ? JSON.parse(__firebase_config)
             : defaultFirebaseConfig;
-        const appId = (typeof __app_id !== 'undefined' && __app_id) ? __app_id : 'stack-management-system';
+        const APP_ID = (typeof __app_id !== 'undefined' && __app_id)
+            ? __app_id
+            : 'stack-management-system';
 
-        let app, auth, db;
+        let app, auth, db, secondaryApp, secondaryAuth;
         try {
             app = initializeApp(firebaseConfig);
             auth = getAuth(app);
             db = getFirestore(app);
         } catch (err) {
             console.error("Firebase init error:", err);
+        }
+
+        function getSecondaryAuth() {
+            if (!secondaryAuth) {
+                secondaryApp = initializeApp(firebaseConfig, 'admin-user-creator');
+                secondaryAuth = getAuth(secondaryApp);
+            }
+            return secondaryAuth;
+        }
+
+        // ---------- DOM & Utility Helpers ----------
+        const $ = (id) => document.getElementById(id);
+        const setText = (id, txt) => { const el = $(id); if (el) el.textContent = txt; };
+        const num = (v) => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+        const int = (v) => { const n = parseInt(v, 10); return isNaN(n) ? 0 : n; };
+        const fmtQtls = (v) => num(v).toFixed(5);
+        const fmtMT = (v) => num(v).toFixed(3);
+        const fmtInt = (v) => int(v).toLocaleString('en-IN');
+        const todayStr = () => new Date().toISOString().split('T')[0];
+        const uid = () => 'loc_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+        const compareStackNo = (a, b) => String(a || '').localeCompare(String(b || ''), undefined, { numeric: true, sensitivity: 'base' });
+
+        // Auto-extract Shed No. from Stack No. (e.g. 1A05 -> 1A, 11A12 -> 11A)
+        function extractShedCodeFromStackNo(stackNo) {
+            const clean = String(stackNo || '').trim().toUpperCase();
+            const match = clean.match(/^(\d+[A-Z]+)/);
+            return match ? match[1] : '';
+        }
+
+        function findShedByCode(shedCode, godownId = '') {
+            if (!shedCode) return null;
+            const target = shedCode.toUpperCase();
+            return state.sheds.find(s => {
+                if (godownId && s.godownId !== godownId) return false;
+                const code = String(s.code || '').trim().toUpperCase().replace(/^SH-?/i, '');
+                const name = String(s.name || '').trim().toUpperCase().replace(/^SHED\s*/i, '');
+                return code === target || name === target || String(s.code || '').trim().toUpperCase() === target;
+            }) || null;
+        }
+
+        function showToast(msg, type = 'success') {
+            const t = $('toast');
+            t.textContent = msg;
+            t.className = `fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-2xl shadow-xl text-xs font-semibold text-white transition-all ${
+                type === 'error' ? 'bg-rose-600' : type === 'warn' ? 'bg-amber-600' : 'bg-emerald-600'
+            }`;
+            t.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => t.classList.add('hidden'), 3600);
+        }
+
+        window.closeModal = (id) => { $(id)?.classList.add('hidden'); };
+
+        function openConfirm(title, msg, onConfirm) {
+            setText('confirm-title', title);
+            setText('confirm-msg', msg);
+            const btn = $('confirm-ok-btn');
+            const fresh = btn.cloneNode(true);
+            btn.parentNode.replaceChild(fresh, btn);
+            fresh.addEventListener('click', async () => {
+                closeModal('modal-confirm');
+                await onConfirm();
+            });
+            $('modal-confirm').classList.remove('hidden');
+        }
+
+        window.toggleMobileSidebar = () => {
+            $('sidebar').classList.toggle('-translate-x-full');
+        };
+
+        function normalizeLoginIdentifier(rawInput) {
+            const val = String(rawInput || '').trim();
+            if (!val) return '';
+            if (val.includes('@')) return val.toLowerCase();
+            const cleanId = val.replace(/[^a-zA-Z0-9._-]/g, '').toLowerCase();
+            return cleanId ? `${cleanId}@${EMP_DOMAIN}` : '';
         }
 
         // ---------- Global State ----------
@@ -806,80 +968,137 @@
             opening_balances: [],
             transactions: [],
             stack_kills: [],
+            users: [],
             unsubs: [],
             openingParsedRows: [],
             dailyParsedRows: [],
             lastReportData: { title: '', headers: [], rows: [], footer: [] }
         };
 
-        // ---------- Utilities ----------
-        const $ = (id) => document.getElementById(id);
-        const setText = (id, txt) => { const el = $(id); if (el) el.textContent = txt; };
-        const todayStr = () => new Date().toISOString().slice(0, 10);
-        const formatNum = (n) => Number(n || 0).toLocaleString('en-IN');
-        const formatQtls = (n) => Number(n || 0).toFixed(5);
-        const formatMT = (n) => Number(n || 0).toFixed(3);
-        const uid = () => 'id_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-
-        function showToast(msg, type = 'success') {
-            const el = $('toast');
-            el.textContent = msg;
-            el.className = `fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-2xl shadow-xl text-xs font-semibold text-white transition-all ${
-                type === 'error' ? 'bg-rose-600' : type === 'warn' ? 'bg-amber-600' : 'bg-emerald-600'
-            }`;
-            el.classList.remove('hidden');
-            clearTimeout(window._toastTimer);
-            window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3800);
+        function getCurrentUserRole() {
+            if (state.demoMode) return 'Admin';
+            const email = (state.user?.email || '').toLowerCase();
+            if (!email) return 'Viewer';
+            if (email === ADMIN_EMAIL) return 'Admin';
+            const profile = state.users.find(u => (u.internalEmail || '').toLowerCase() === email);
+            if (!profile) return 'Viewer';
+            if (profile.status === 'INACTIVE') return 'INACTIVE';
+            const r = (profile.role || '').toLowerCase();
+            if (r === 'admin') return 'Admin';
+            if (r.includes('exec') || r.includes('operator') || r.includes('manager')) return 'Executive';
+            return 'Viewer';
         }
 
-        window.closeModal = (id) => $(id).classList.add('hidden');
-        function openConfirm(title, msg, onOk) {
-            setText('confirm-title', title);
-            setText('confirm-msg', msg);
-            $('confirm-ok-btn').onclick = () => { closeModal('modal-confirm'); onOk(); };
-            $('modal-confirm').classList.remove('hidden');
+        function isCurrentUserAdmin() {
+            return getCurrentUserRole() === 'Admin';
         }
 
-        // ---------- Firestore CRUD Helpers ----------
-        function colRef(name) {
-            return collection(db, 'artifacts', appId, 'public', 'data', name);
+        function canEditDelete() {
+            return getCurrentUserRole() === 'Admin';
         }
+
+        function canAccessTab(tab) {
+            const role = getCurrentUserRole();
+            if (role === 'Admin') return true;
+            if (role === 'Executive') return ['dashboard', 'daily', 'reports'].includes(tab);
+            if (role === 'Viewer') return ['dashboard', 'reports'].includes(tab);
+            return false;
+        }
+
+        function updateSidebarUserDisplay() {
+            const role = getCurrentUserRole();
+            if (role === 'INACTIVE') {
+                showToast('Your account has been deactivated by the Admin.', 'error');
+                handleSignOut();
+                return;
+            }
+            const email = (state.user?.email || ADMIN_EMAIL).toLowerCase();
+            const profile = state.users.find(u => (u.internalEmail || '').toLowerCase() === email);
+            let label = email;
+            let initials = 'AD';
+            if (profile) {
+                label = `${profile.fullName} (${profile.employeeId})`;
+                initials = (profile.fullName || 'US').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+            } else if (email.endsWith(`@${EMP_DOMAIN}`)) {
+                const empId = email.replace(`@${EMP_DOMAIN}`, '').toUpperCase();
+                label = `ID: ${empId}`;
+                initials = empId.slice(0, 2);
+            }
+            setText('user-email-display', `${label}`);
+            setText('user-avatar-initials', initials);
+            setText('mode-badge', `${role} • ${state.demoMode ? 'Demo' : 'Live'}`);
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const tab = btn.dataset.nav;
+                btn.classList.toggle('hidden', !canAccessTab(tab));
+            });
+
+            if (state.activeTab && !canAccessTab(state.activeTab)) {
+                switchTab('dashboard');
+            }
+        }
+
+        // ---------- Firestore Abstraction (Live + Demo Mode) ----------
+        const colRef = (name) => collection(db, 'artifacts', APP_ID, 'public', 'data', name);
 
         async function dbAdd(colName, payload) {
-            const rec = { ...payload, createdAt: new Date().toISOString() };
+            const record = { ...payload, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
             if (state.demoMode) {
-                const local = { id: uid(), ...rec };
-                state[colName].push(local);
+                const docObj = { id: uid(), ...record };
+                state[colName].push(docObj);
                 refreshAll();
-                return local;
+                return docObj.id;
             }
-            const ref = await addDoc(colRef(colName), rec);
-            return { id: ref.id, ...rec };
+            try {
+                const ref = await addDoc(colRef(colName), record);
+                return ref.id;
+            } catch (err) {
+                console.error(err);
+                showToast(`Firebase Save Error: ${err.message}`, 'error');
+                throw err;
+            }
         }
 
         async function dbUpdate(colName, id, payload) {
-            const rec = { ...payload, updatedAt: new Date().toISOString() };
+            const patch = { ...payload, updatedAt: new Date().toISOString() };
             if (state.demoMode) {
-                const idx = state[colName].findIndex(x => x.id === id);
-                if (idx >= 0) state[colName][idx] = { ...state[colName][idx], ...rec };
+                const idx = state[colName].findIndex(r => r.id === id);
+                if (idx >= 0) state[colName][idx] = { ...state[colName][idx], ...patch };
                 refreshAll();
                 return;
             }
-            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', colName, id), rec);
+            try {
+                await updateDoc(doc(colRef(colName), id), patch);
+            } catch (err) {
+                console.error(err);
+                showToast(`Firebase Update Error: ${err.message}`, 'error');
+                throw err;
+            }
         }
 
         async function dbDelete(colName, id) {
             if (state.demoMode) {
-                state[colName] = state[colName].filter(x => x.id !== id);
+                state[colName] = state[colName].filter(r => r.id !== id);
                 refreshAll();
                 return;
             }
-            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', colName, id));
+            try {
+                await deleteDoc(doc(colRef(colName), id));
+            } catch (err) {
+                console.error(err);
+                showToast(`Firebase Delete Error: ${err.message}`, 'error');
+                throw err;
+            }
+        }
+
+        function detachListeners() {
+            state.unsubs.forEach(u => { try { u(); } catch (_) {} });
+            state.unsubs = [];
         }
 
         function attachRealtimeListeners() {
             detachListeners();
-            const cols = ['godowns', 'sheds', 'stacks', 'commodities', 'release_orders', 'opening_balances', 'transactions', 'stack_kills'];
+            const cols = ['godowns', 'sheds', 'stacks', 'commodities', 'release_orders', 'opening_balances', 'transactions', 'stack_kills', 'users'];
             cols.forEach(colName => {
                 const unsub = onSnapshot(colRef(colName), (snap) => {
                     state[colName] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -892,18 +1111,45 @@
             });
         }
 
-        function detachListeners() {
-            state.unsubs.forEach(u => { try { u(); } catch (_) {} });
-            state.unsubs = [];
+        function seedDemoData() {
+            const g1 = { id: 'g1', code: 'GD-01', name: 'Godown 1 (Naini)', location: 'Prayagraj', status: 'ACTIVE' };
+            const s1 = { id: 's1', godownId: 'g1', code: 'SH-A', name: 'Shed A', status: 'ACTIVE' };
+            const c1 = { id: 'c1', code: 'RICE', name: 'Rice (CMR)', variety: 'Grade A' };
+            const c2 = { id: 'c2', code: 'WHEAT', name: 'Wheat', variety: 'FAQ' };
+            const st1 = { id: 'st1', godownId: 'g1', shedId: 's1', stackNo: '1A01', maxBags: 3000, capacityKgPerBag: 50, capacityMT: 150, status: 'ACTIVE' };
+            const st2 = { id: 'st2', godownId: 'g1', shedId: 's1', stackNo: '1A02', maxBags: 2500, capacityKgPerBag: 50, capacityMT: 125, status: 'ACTIVE' };
+            const ro1 = { id: 'ro1', roNo: 'RO/2026/001', party: 'District Food Officer', scheme: 'NFSA', commodityId: 'c1', qtyQtls: 1000 };
+            state.godowns = [g1];
+            state.sheds = [s1];
+            state.commodities = [c1, c2];
+            state.stacks = [st1, st2];
+            state.release_orders = [ro1];
+            state.opening_balances = [
+                { id: 'ob1', stackId: 'st1', commodityId: 'c1', date: todayStr(), bags: 1000, weightQtls: 500.00000 }
+            ];
+            state.transactions = [
+                { id: 'tx1', type: 'RECEIPT', receiptType: 'MOVEMENT', head: 'Transfer In', date: todayStr(), stackId: 'st1', commodityId: 'c1', movementMode: 'By Rake', fromDepot: 'FSD Kanpur', refNo: 'RR-4481', vehicleNo: '', bags: 2125, weightQtls: 1060.25000, moisture: 13.4 }
+            ];
+            state.stack_kills = [];
+            state.users = [
+                { id: 'u1', employeeId: '10234', internalEmail: `10234@${EMP_DOMAIN}`, fullName: 'Rajesh Kumar', role: 'Executive', depot: 'FSD Naini', status: 'ACTIVE' },
+                { id: 'u2', employeeId: '10235', internalEmail: `10235@${EMP_DOMAIN}`, fullName: 'Amit Verma', role: 'Viewer', depot: 'FSD Naini', status: 'ACTIVE' }
+            ];
         }
 
         // ---------- Authentication ----------
         window.handleLogin = async (e) => {
             e.preventDefault();
-            const email = $('auth-email').value.trim();
+            const rawIdentifier = $('auth-email').value.trim();
+            const email = normalizeLoginIdentifier(rawIdentifier);
             const password = $('auth-password').value;
             const errBox = $('login-error');
             errBox.classList.add('hidden');
+            if (!email) {
+                errBox.textContent = 'Please enter a valid Employee ID / Number or Email.';
+                errBox.classList.remove('hidden');
+                return;
+            }
             $('login-submit-btn').disabled = true;
             try {
                 await signInWithEmailAndPassword(auth, email, password);
@@ -912,7 +1158,7 @@
                 if (err.code === 'auth/operation-not-allowed') {
                     msg = 'Email/Password sign-in is disabled in Firebase Console. Enable it under Authentication → Sign-in method, or use Offline Demo Mode below.';
                 } else if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
-                    msg = 'Invalid email or password. Ensure this account has been created by the Admin in Firebase Authentication.';
+                    msg = 'Invalid Employee ID / Email or password. Ensure this account has been created by the Admin.';
                 }
                 errBox.textContent = msg;
                 errBox.classList.remove('hidden');
@@ -922,10 +1168,11 @@
         };
 
         window.enterDemoMode = () => {
+            detachListeners();
             state.demoMode = true;
-            state.user = { email: 'vipininfci@gmail.com' };
+            state.user = { email: ADMIN_EMAIL };
             seedDemoData();
-            enterAppUI('vipininfci@gmail.com', true);
+            enterAppUI(ADMIN_EMAIL, true);
             showToast('Entered Offline / Local Demo Mode', 'warn');
         };
 
@@ -938,10 +1185,12 @@
             state.user = null;
             $('app-shell').classList.add('hidden');
             $('login-overlay').classList.remove('hidden');
+            $('auth-password').value = '';
+            showToast('Signed out cleanly');
         };
 
         function enterAppUI(email, isDemo) {
-            setText('user-email-display', email || 'vipininfci@gmail.com');
+            updateSidebarUserDisplay();
             setText('mode-badge', isDemo ? 'Offline Demo Mode' : 'Live Firebase');
             $('mode-badge').className = `text-[10px] font-medium ${isDemo ? 'text-amber-400' : 'text-emerald-400'}`;
             setText('sync-status', isDemo ? 'Local Demo Mode' : 'Live Firebase Sync');
@@ -962,164 +1211,147 @@
                 if (user) {
                     state.demoMode = false;
                     state.user = user;
-                    enterAppUI(user.email, false);
+                    enterAppUI(user.email || ADMIN_EMAIL, false);
                     attachRealtimeListeners();
                 }
             });
         }
 
-        // ---------- Demo Seed Data ----------
-        function seedDemoData() {
-            if (state.godowns.length > 0) return;
-            state.godowns = [
-                { id: 'g1', code: 'GDN-01', name: 'FSD Naini Depot', location: 'Prayagraj', status: 'ACTIVE' }
-            ];
-            state.sheds = [
-                { id: 's1', godownId: 'g1', code: 'SHED-1', name: 'Shed A', status: 'ACTIVE' }
-            ];
-            state.commodities = [
-                { id: 'c1', name: 'Rice (Raw)', variety: 'Grade A' },
-                { id: 'c2', name: 'Wheat', variety: 'FAQ' }
-            ];
-            state.stacks = [
-                { id: 'st1', godownId: 'g1', shedId: 's1', stackNo: '1A01', maxBags: 3000, capacityKgPerBag: 50, capacityMT: 150 },
-                { id: 'st2', godownId: 'g1', shedId: 's1', stackNo: '1A02', maxBags: 3000, capacityKgPerBag: 50, capacityMT: 150 },
-                { id: 'st3', godownId: 'g1', shedId: 's1', stackNo: '1A03', maxBags: 2500, capacityKgPerBag: 50, capacityMT: 125 }
-            ];
-            state.release_orders = [
-                { id: 'ro1', roNo: 'RO-2026-001', party: 'District Food Officer', scheme: 'NFSA', commodityId: 'c1', qtyQtls: 500, validUpto: todayStr() }
-            ];
-            state.opening_balances = [
-                { id: 'ob1', date: '2026-12-01', stackId: 'st1', commodityId: 'c1', bags: 1000, weightQtls: 500.00000 }
-            ];
-            state.transactions = [
-                { id: 'tx1', date: '2026-12-10', type: 'RECEIPT', receiptType: 'MOVEMENT', movementMode: 'By Rake', fromDepot: 'FSD Lucknow', refNo: 'RR-8821', vehicleNo: 'UP70AB1001', stackId: 'st1', commodityId: 'c1', bags: 2125, weightQtls: 1060.25000, moisture: 13.4 },
-                { id: 'tx2', date: '2026-12-15', type: 'RECEIPT', receiptType: 'PROCUREMENT', agency: 'State Civil Supplies', mandi: 'Karchhana Rice Mill', lotNo: 'LOT-44', vehicleNo: 'UP70CD2233', stackId: 'st2', commodityId: 'c2', bags: 1200, weightQtls: 600.00000, moisture: 12.1 }
-            ];
-            state.stack_kills = [];
+        // ---------- Core Stock & Stack Status Engine (Blueprint Sections 5, 6, 7, 10, 11) ----------
+        function getGodownName(id) { return state.godowns.find(g => g.id === id)?.name || state.godowns.find(g => g.id === id)?.code || '-'; }
+        function getShedName(id) { return state.sheds.find(s => s.id === id)?.name || state.sheds.find(s => s.id === id)?.code || '-'; }
+        function getCommodityName(id) {
+            const c = state.commodities.find(x => x.id === id);
+            return c ? (c.variety ? `${c.name} (${c.variety})` : c.name) : '-';
         }
+        function getStackObj(id) { return state.stacks.find(s => s.id === id); }
 
-        // ---------- Core Blueprint Stock Calculation Engine ----------
         function computeStackPositions() {
-            const gMap = Object.fromEntries(state.godowns.map(g => [g.id, g]));
-            const sMap = Object.fromEntries(state.sheds.map(s => [s.id, s]));
-            const cMap = Object.fromEntries(state.commodities.map(c => [c.id, c]));
-
             return state.stacks.map(st => {
-                const maxBags = parseInt(st.maxBags, 10) || 0;
-                const kgPerBag = parseFloat(st.capacityKgPerBag) || 50;
-                const capMT = (maxBags * kgPerBag) / 1000;
+                // Find latest kill timestamp/date for this stack so only active cycle events count
+                const kills = state.stack_kills
+                    .filter(k => k.stackId === st.id)
+                    .sort((a, b) => (a.createdAt || a.killDate || '').localeCompare(b.createdAt || b.killDate || ''));
+                const lastKill = kills.length ? kills[kills.length - 1] : null;
+                const cutoff = lastKill ? (lastKill.createdAt || '') : '';
 
-                // Gather all events for this stack sorted chronologically
                 const events = [];
-                state.opening_balances.filter(o => o.stackId === st.id).forEach(o => {
-                    events.push({ date: o.date || '1970-01-01', ts: o.createdAt || '', kind: 'OPENING', bags: parseInt(o.bags, 10) || 0, weight: parseFloat(o.weightQtls) || 0, commodityId: o.commodityId });
-                });
-                state.transactions.filter(t => t.stackId === st.id).forEach(t => {
-                    events.push({ date: t.date || '1970-01-01', ts: t.createdAt || '', kind: t.type, bags: parseInt(t.bags, 10) || 0, weight: parseFloat(t.weightQtls) || 0, commodityId: t.commodityId, moisture: t.moisture });
-                });
-                state.stack_kills.filter(k => k.stackId === st.id).forEach(k => {
-                    events.push({ date: k.killDate || '1970-01-01', ts: k.createdAt || '', kind: 'KILL', bags: 0, weight: 0 });
-                });
+                state.opening_balances
+                    .filter(o => o.stackId === st.id && (!cutoff || (o.createdAt || '') > cutoff))
+                    .forEach(o => events.push({ kind: 'OPENING', date: o.date || '', ts: o.createdAt || '', commodityId: o.commodityId, bags: int(o.bags), weight: num(o.weightQtls), moisture: null }));
+
+                state.transactions
+                    .filter(t => t.stackId === st.id && (!cutoff || (t.createdAt || '') > cutoff))
+                    .forEach(t => events.push({ kind: t.type, date: t.date || '', ts: t.createdAt || '', commodityId: t.commodityId, bags: int(t.bags), weight: num(t.weightQtls), moisture: t.moisture !== '' && t.moisture != null ? num(t.moisture) : null }));
 
                 events.sort((a, b) => (a.date + a.ts).localeCompare(b.date + b.ts));
 
-                let bags = 0;
-                let weight = 0;
-                let commodityId = null;
-                let status = 'VACANT';
-                let lastTxDate = null;
+                let currentBags = 0;
+                let currentWeightQtls = 0;
+                let activeCommodityId = null;
+                let hasReceipt = false;
+                let hasIssue = false;
                 let lastTxType = null;
-                let recMoistures = [];
-                let issMoistures = [];
+                let lastTxDate = null;
+                const recMoist = [];
+                const issMoist = [];
 
-                for (const ev of events) {
-                    if (ev.kind === 'KILL') {
-                        bags = 0;
-                        weight = 0;
-                        commodityId = null;
-                        status = 'VACANT';
-                        recMoistures = [];
-                        issMoistures = [];
-                        lastTxDate = ev.date;
-                        lastTxType = 'KILL';
-                    } else if (ev.kind === 'OPENING' || ev.kind === 'RECEIPT') {
-                        bags += ev.bags;
-                        weight += ev.weight;
-                        if (ev.commodityId) commodityId = ev.commodityId;
-                        if (ev.moisture !== undefined && ev.moisture !== null && ev.moisture !== '') {
-                            recMoistures.push(parseFloat(ev.moisture));
-                        }
-                        status = bags >= maxBags && maxBags > 0 ? 'FULL' : 'UNDER RECEIPT';
-                        lastTxDate = ev.date;
-                        lastTxType = ev.kind;
+                events.forEach(ev => {
+                    if (ev.commodityId) activeCommodityId = ev.commodityId;
+                    lastTxDate = ev.date || lastTxDate;
+                    if (ev.kind === 'OPENING') {
+                        currentBags += ev.bags;
+                        currentWeightQtls += ev.weight;
+                        hasReceipt = true;
+                        lastTxType = 'OPENING';
+                    } else if (ev.kind === 'RECEIPT') {
+                        currentBags += ev.bags;
+                        currentWeightQtls += ev.weight;
+                        hasReceipt = true;
+                        lastTxType = 'RECEIPT';
+                        if (ev.moisture !== null) recMoist.push(ev.moisture);
                     } else if (ev.kind === 'MADE_UP') {
-                        bags += ev.bags;
-                        weight += ev.weight;
-                        lastTxDate = ev.date;
+                        currentBags += ev.bags;
                         lastTxType = 'MADE_UP';
                     } else if (ev.kind === 'ISSUE') {
-                        bags -= ev.bags;
-                        weight -= ev.weight;
-                        if (ev.moisture !== undefined && ev.moisture !== null && ev.moisture !== '') {
-                            issMoistures.push(parseFloat(ev.moisture));
-                        }
-                        // Critical Blueprint Rule: Even if bags == 0 after issue, remain UNDER ISSUE until Kill!
-                        status = 'UNDER ISSUE';
-                        lastTxDate = ev.date;
+                        currentBags -= ev.bags;
+                        currentWeightQtls -= ev.weight;
+                        hasIssue = true;
                         lastTxType = 'ISSUE';
+                        if (ev.moisture !== null) issMoist.push(ev.moisture);
                     }
+                });
+
+                const maxBags = int(st.maxBags || 0);
+                const kgPerBag = num(st.capacityKgPerBag || 50);
+                const capacityMT = (maxBags * kgPerBag) / 1000;
+
+                // Blueprint Section 6 Stack Status Engine
+                let stackStatus = 'VACANT';
+                if (!events.length) {
+                    stackStatus = 'VACANT';
+                    activeCommodityId = null;
+                } else if (hasIssue || lastTxType === 'ISSUE') {
+                    // Critical: Zero bags after Issue stays UNDER ISSUE until Stack Kill
+                    stackStatus = 'UNDER ISSUE';
+                } else if (maxBags > 0 && currentBags >= maxBags) {
+                    stackStatus = 'FULL';
+                } else if (hasReceipt || currentBags > 0) {
+                    stackStatus = 'UNDER RECEIPT';
                 }
 
-                // If completely untouched with 0 stock, VACANT & blank commodity
-                if (status === 'VACANT') {
-                    commodityId = null;
+                const capacityExceeded = maxBags > 0 && currentBags > maxBags;
+                const amcr = recMoist.length ? (recMoist.reduce((a, b) => a + b, 0) / recMoist.length) : null;
+                const amci = issMoist.length ? (issMoist.reduce((a, b) => a + b, 0) / issMoist.length) : null;
+
+                // Check 10-day idle prompt for UNDER RECEIPT
+                let daysIdle = 0;
+                if (lastTxDate) {
+                    const diffMs = new Date(todayStr()) - new Date(lastTxDate);
+                    daysIdle = Math.floor(diffMs / 86400000);
                 }
-
-                const amcr = recMoistures.length ? (recMoistures.reduce((a, b) => a + b, 0) / recMoistures.length) : null;
-                const amci = issMoistures.length ? (issMoistures.reduce((a, b) => a + b, 0) / issMoistures.length) : null;
-                const capacityExceeded = maxBags > 0 && bags > maxBags;
-
-                const godown = gMap[st.godownId];
-                const shed = sMap[st.shedId];
-                const commodity = commodityId ? cMap[commodityId] : null;
+                const needsAmcrPrompt = (stackStatus === 'FULL' && amcr === null) || (stackStatus === 'UNDER RECEIPT' && daysIdle >= 10 && amcr === null);
+                const derivedShed = extractShedCodeFromStackNo(st.stackNo);
+                const shedLabel = derivedShed || getShedName(st.shedId);
 
                 return {
                     ...st,
-                    godownName: godown ? godown.name : '-',
-                    shedName: shed ? shed.name : '-',
-                    commodityId,
-                    commodityName: commodity ? commodity.name : '',
+                    godownName: getGodownName(st.godownId),
+                    shedName: shedLabel,
+                    shedCode: derivedShed || shedLabel,
+                    commodityId: stackStatus === 'VACANT' ? null : activeCommodityId,
+                    commodityName: stackStatus === 'VACANT' ? '-' : getCommodityName(activeCommodityId),
                     maxBags,
                     capacityKgPerBag: kgPerBag,
-                    capacityMT: capMT,
-                    currentBags: bags,
-                    currentWeightQtls: Number(weight.toFixed(5)),
+                    capacityMT,
+                    currentBags,
+                    currentWeightQtls,
                     amcr,
                     amci,
-                    status,
+                    stackStatus,
                     capacityExceeded,
+                    lastTxType,
                     lastTxDate,
-                    lastTxType
+                    daysIdle,
+                    needsAmcrPrompt
                 };
-            });
+            }).sort((a, b) => compareStackNo(a.stackNo, b.stackNo));
         }
 
         // ---------- Navigation ----------
-        window.toggleMobileSidebar = () => {
-            $('sidebar').classList.toggle('-translate-x-full');
-        };
-
         window.switchTab = (tab) => {
+            if (!canAccessTab(tab)) {
+                showToast(`Access to this section is restricted for ${getCurrentUserRole()} role.`, 'error');
+                return;
+            }
             state.activeTab = tab;
             document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
-            const active = $(`tab-${tab}`);
-            if (active) active.classList.remove('hidden');
+            $(`tab-${tab}`)?.classList.remove('hidden');
 
-            document.querySelectorAll('.nav-btn').forEach(btn => {
-                const isMatch = btn.dataset.nav === tab;
-                btn.className = `nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left ${
-                    isMatch ? 'bg-indigo-600 text-white shadow' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+            document.querySelectorAll('.nav-btn').forEach(b => {
+                const active = b.dataset.nav === tab;
+                b.className = `nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left ${
+                    active ? 'bg-indigo-600 text-white shadow' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                 }`;
             });
 
@@ -1128,7 +1360,8 @@
                 daily: ['Daily Receipt & Issue', 'Fast Inflow / Outflow Entry + Bulk Excel Upload'],
                 opening: ['Excel Opening Upload', 'First-time static opening stock upload with preview & validation'],
                 masters: ['Master Data Management', 'Godowns, Sheds, Stacks, Commodities & Release Orders'],
-                reports: ['Reports & Registers', 'Blueprint Stock Statements, Loss/Gain, Moisture & Complete Ledger']
+                reports: ['Reports & Registers', 'Blueprint Stock Statements, Loss/Gain, Moisture & Complete Ledger'],
+                users: ['User Management (Admin)', 'Create & manage staff accounts by Employee ID or Number']
             };
             setText('page-title', titles[tab][0]);
             setText('page-subtitle', titles[tab][1]);
@@ -1142,130 +1375,182 @@
         };
 
         function refreshAll() {
+            updateSidebarUserDisplay();
             renderDashboard();
             renderOBTable();
             renderDailyDropdowns();
             renderDailyLog();
             renderMasterTable();
+            renderUsersTable();
             if (state.activeTab === 'reports') renderReport();
             if (window.lucide) lucide.createIcons();
         }
 
-        // ---------- DASHBOARD ----------
+        // ---------- TAB 1: DASHBOARD ----------
         window.renderDashboard = () => {
             const positions = computeStackPositions();
-            const totalCapMT = positions.reduce((s, p) => s + p.capacityMT, 0);
-            const totalStockQtls = positions.reduce((s, p) => s + Math.max(0, p.currentWeightQtls), 0);
-            const totalStockMT = totalStockQtls / 10; // 10 Qtls = 1 MT
-            const utilPct = totalCapMT > 0 ? Math.min(999, (totalStockMT / totalCapMT) * 100) : 0;
+            const totalCapMT = positions.filter(p => p.status !== 'INACTIVE').reduce((s, p) => s + p.capacityMT, 0);
+            const totalQtls = positions.reduce((s, p) => s + Math.max(0, p.currentWeightQtls), 0);
+            // 10 Qtls = 1 MT
+            const totalStockMT = totalQtls / 10;
+            const utilPct = totalCapMT > 0 ? (totalStockMT / totalCapMT) * 100 : 0;
 
-            const totalLoss = state.stack_kills.reduce((s, k) => s + (parseFloat(k.storageLossQtls) || 0), 0);
-            const totalGain = state.stack_kills.reduce((s, k) => s + (parseFloat(k.storageGainQtls) || 0), 0);
-            const killMadeUp = state.stack_kills.reduce((s, k) => s + (parseInt(k.madeUpBags, 10) || 0), 0);
-            const txMadeUp = state.transactions.filter(t => t.type === 'MADE_UP').reduce((s, t) => s + (parseInt(t.bags, 10) || 0), 0);
+            const totalLoss = state.stack_kills.reduce((s, k) => s + num(k.storageLossQtls), 0);
+            const totalGain = state.stack_kills.reduce((s, k) => s + num(k.storageGainQtls), 0);
+            const killMadeUp = state.stack_kills.reduce((s, k) => s + int(k.madeUpBags), 0);
+            const txMadeUp = state.transactions.filter(t => t.type === 'MADE_UP').reduce((s, t) => s + int(t.bags), 0);
 
-            setText('kpi-capacity-mt', `${formatMT(totalCapMT)} MT`);
-            setText('kpi-stock-mt', `${formatMT(totalStockMT)} MT`);
-            setText('kpi-stock-qtls', `${formatQtls(totalStockQtls)} Qtls (÷ 10)`);
+            setText('kpi-capacity-mt', `${fmtMT(totalCapMT)} MT`);
+            setText('kpi-stock-mt', `${fmtMT(totalStockMT)} MT`);
+            setText('kpi-stock-qtls', `${fmtQtls(totalQtls)} Qtls (÷ 10)`);
             setText('kpi-util-pct', `${utilPct.toFixed(1)}%`);
-            $('kpi-util-bar').style.width = `${Math.min(100, utilPct)}%`;
+            $('kpi-util-bar').style.width = `${Math.min(100, utilPct).toFixed(1)}%`;
+            setText('kpi-loss', `${fmtQtls(totalLoss)} Qtls`);
+            setText('kpi-gain', `${fmtQtls(totalGain)} Qtls`);
+            setText('kpi-madeup', `${fmtInt(killMadeUp + txMadeUp)} Bags`);
 
-            setText('kpi-loss', `${formatQtls(totalLoss)} Qtls`);
-            setText('kpi-gain', `${formatQtls(totalGain)} Qtls`);
-            setText('kpi-madeup', `${formatNum(killMadeUp + txMadeUp)} Bags`);
+            setText('kpi-vacant', positions.filter(p => p.stackStatus === 'VACANT').length);
+            setText('kpi-under-receipt', positions.filter(p => p.stackStatus === 'UNDER RECEIPT').length);
+            setText('kpi-under-issue', positions.filter(p => p.stackStatus === 'UNDER ISSUE').length);
+            setText('kpi-full', positions.filter(p => p.stackStatus === 'FULL').length);
 
-            setText('kpi-vacant', positions.filter(p => p.status === 'VACANT').length);
-            setText('kpi-under-receipt', positions.filter(p => p.status === 'UNDER RECEIPT').length);
-            setText('kpi-under-issue', positions.filter(p => p.status === 'UNDER ISSUE').length);
-            setText('kpi-full', positions.filter(p => p.status === 'FULL').length);
-
-            // AMCR Full / 10-Day Prompts
-            const nowMs = Date.now();
-            const alerts = [];
-            positions.forEach(p => {
-                if (p.status === 'FULL' && p.amcr === null) {
-                    alerts.push(`Stack <strong>${p.stackNo}</strong> is FULL — please review/provide AMCR.`);
-                } else if (p.status === 'UNDER RECEIPT' && p.lastTxDate) {
-                    const days = Math.floor((nowMs - new Date(p.lastTxDate).getTime()) / 86400000);
-                    if (days >= 10 && p.amcr === null) {
-                        alerts.push(`Stack <strong>${p.stackNo}</strong> has been UNDER RECEIPT with no transaction for ${days} days — please review AMCR.`);
-                    }
-                }
-            });
+            // AMCR Reminders
+            const alerts = positions.filter(p => p.needsAmcrPrompt);
+            const alertBox = $('amcr-alerts-box');
             if (alerts.length) {
-                $('amcr-alerts-box').classList.remove('hidden');
-                $('amcr-alerts-list').innerHTML = alerts.map(a => `<div>&bull; ${a}</div>`).join('');
+                alertBox.classList.remove('hidden');
+                $('amcr-alerts-list').innerHTML = alerts.map(a =>
+                    `<div>&bull; Stack <strong>${a.stackNo}</strong> (${a.godownName} / ${a.shedName}) is <strong>${a.stackStatus}</strong>${a.daysIdle >= 10 ? ` (${a.daysIdle} days idle)` : ''} without recorded AMCR. Please review moisture info.</div>`
+                ).join('');
             } else {
-                $('amcr-alerts-box').classList.add('hidden');
+                alertBox.classList.add('hidden');
             }
 
-            // Stack Position Table
+            // Table
             const q = ($('dash-stack-filter')?.value || '').trim().toLowerCase();
-            const filtered = positions.filter(p => !q || `${p.stackNo} ${p.godownName} ${p.shedName} ${p.commodityName} ${p.status}`.toLowerCase().includes(q));
-
-            $('dash-stack-tbody').innerHTML = filtered.length ? filtered.map(p => {
-                const statusBadge = {
-                    'VACANT': 'bg-slate-100 text-slate-600',
-                    'UNDER RECEIPT': 'bg-blue-100 text-blue-700',
-                    'UNDER ISSUE': 'bg-amber-100 text-amber-700',
-                    'FULL': 'bg-emerald-100 text-emerald-700'
-                }[p.status] || 'bg-slate-100 text-slate-600';
-
+            const filtered = positions.filter(p =>
+                !q || `${p.stackNo} ${p.godownName} ${p.shedName} ${p.commodityName} ${p.stackStatus}`.toLowerCase().includes(q)
+            );
+            const tbody = $('dash-stack-tbody');
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="10" class="px-4 py-8 text-center text-slate-400">No stacks found. Add stacks in Master Data or upload Opening Excel.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = filtered.map(p => {
+                const badge = p.stackStatus === 'VACANT' ? 'bg-slate-100 text-slate-600'
+                    : p.stackStatus === 'UNDER RECEIPT' ? 'bg-blue-100 text-blue-700'
+                    : p.stackStatus === 'UNDER ISSUE' ? 'bg-amber-100 text-amber-800'
+                    : 'bg-emerald-100 text-emerald-700';
+                const canKill = getCurrentUserRole() !== 'Viewer';
                 return `
-                <tr class="hover:bg-slate-50/80">
+                <tr class="hover:bg-slate-50">
                     <td class="px-4 py-3 font-bold text-slate-900">${p.stackNo}</td>
                     <td class="px-4 py-3 text-slate-600">${p.godownName} / ${p.shedName}</td>
-                    <td class="px-4 py-3 font-medium text-slate-800">${p.commodityName || '<span class="text-slate-400 italic">Blank</span>'}</td>
-                    <td class="px-4 py-3 text-right text-slate-600">${formatNum(p.maxBags)}</td>
-                    <td class="px-4 py-3 text-right font-bold ${p.capacityExceeded ? 'text-rose-600' : 'text-slate-900'}">${formatNum(p.currentBags)}</td>
-                    <td class="px-4 py-3 text-right text-slate-600">${formatMT(p.capacityMT)}</td>
-                    <td class="px-4 py-3 text-right font-semibold text-indigo-700">${formatQtls(p.currentWeightQtls)}</td>
+                    <td class="px-4 py-3 font-medium text-slate-800">${p.commodityName}</td>
+                    <td class="px-4 py-3 text-right">${fmtInt(p.maxBags)}</td>
+                    <td class="px-4 py-3 text-right font-bold ${p.capacityExceeded ? 'text-rose-600' : 'text-slate-900'}">${fmtInt(p.currentBags)}</td>
+                    <td class="px-4 py-3 text-right">${fmtMT(p.capacityMT)}</td>
+                    <td class="px-4 py-3 text-right font-mono">${fmtQtls(p.currentWeightQtls)}</td>
                     <td class="px-4 py-3 text-slate-600">${p.amcr !== null ? p.amcr.toFixed(2)+'%' : '-'} / ${p.amci !== null ? p.amci.toFixed(2)+'%' : '-'}</td>
                     <td class="px-4 py-3">
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusBadge}">${p.status}</span>
-                        ${p.capacityExceeded ? '<span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Capacity Exceeded</span>' : ''}
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badge}">${p.stackStatus}</span>
+                        ${p.capacityExceeded ? `<span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Capacity Exceeded</span>` : ''}
                     </td>
                     <td class="px-4 py-3 text-center">
-                        ${p.status === 'UNDER ISSUE'
-                            ? `<button onclick="openKillModal('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold">Kill Stack</button>`
-                            : `<span class="text-slate-300">&mdash;</span>`
-                        }
+                        ${(p.stackStatus === 'UNDER ISSUE' && canKill) ? `<button onclick="openKillModal('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold">Kill Stack</button>` : `<span class="text-slate-400">-</span>`}
                     </td>
                 </tr>`;
-            }).join('') : `<tr><td colspan="10" class="px-4 py-8 text-center text-slate-400">No stacks found. Add stacks in Master Data or upload Opening Excel.</td></tr>`;
+            }).join('');
         };
 
-        // ---------- DAILY RECEIPT / ISSUE ----------
-        window.switchDailySubTab = (sub) => {
-            state.dailySubTab = sub;
-            const isRec = sub === 'RECEIPT';
+        // ---------- STACK KILL WORKFLOW ----------
+        window.openKillModal = (stackId) => {
+            const pos = computeStackPositions().find(p => p.id === stackId);
+            if (!pos) return;
+            $('kill-stack-id').value = stackId;
+            $('kill-date').value = todayStr();
+            $('kill-amci').value = pos.amci !== null ? pos.amci.toFixed(2) : '';
+            $('kill-remarks').value = '';
+
+            const loss = pos.currentBags <= 0 && pos.currentWeightQtls > 0 ? pos.currentWeightQtls : 0;
+            const gain = pos.currentBags <= 0 && pos.currentWeightQtls < 0 ? Math.abs(pos.currentWeightQtls) : 0;
+            const madeUp = pos.currentBags < 0 ? Math.abs(pos.currentBags) : 0;
+
+            $('kill-summary').innerHTML = `
+                <div class="flex justify-between"><span class="text-slate-500">Stack / Commodity:</span><strong>${pos.stackNo} (${pos.commodityName})</strong></div>
+                <div class="flex justify-between"><span class="text-slate-500">Closing Bags:</span><strong>${fmtInt(pos.currentBags)}</strong></div>
+                <div class="flex justify-between"><span class="text-slate-500">Closing Weight:</span><strong>${fmtQtls(pos.currentWeightQtls)} Qtls</strong></div>
+                <div class="border-t border-slate-200 pt-1.5 mt-1.5 flex justify-between"><span class="text-rose-600 font-semibold">Storage Loss:</span><strong class="text-rose-600">${fmtQtls(loss)} Qtls</strong></div>
+                <div class="flex justify-between"><span class="text-emerald-600 font-semibold">Storage Gain:</span><strong class="text-emerald-600">${fmtQtls(gain)} Qtls</strong></div>
+                <div class="flex justify-between"><span class="text-amber-600 font-semibold">Made Up Bags:</span><strong class="text-amber-600">${fmtInt(madeUp)} Bags</strong></div>
+            `;
+            $('modal-kill').classList.remove('hidden');
+        };
+
+        window.confirmKillStack = async (e) => {
+            e.preventDefault();
+            const stackId = $('kill-stack-id').value;
+            const pos = computeStackPositions().find(p => p.id === stackId);
+            if (!pos) return;
+
+            const storageLossQtls = pos.currentBags <= 0 && pos.currentWeightQtls > 0 ? pos.currentWeightQtls : 0;
+            const storageGainQtls = pos.currentBags <= 0 && pos.currentWeightQtls < 0 ? Math.abs(pos.currentWeightQtls) : 0;
+            const madeUpBags = pos.currentBags < 0 ? Math.abs(pos.currentBags) : 0;
+            const amciVal = $('kill-amci').value !== '' ? num($('kill-amci').value) : pos.amci;
+
+            await dbAdd('stack_kills', {
+                killNo: 'KILL-' + Date.now().toString().slice(-6),
+                killDate: $('kill-date').value || todayStr(),
+                stackId: pos.id,
+                stackNo: pos.stackNo,
+                commodityId: pos.commodityId,
+                commodityName: pos.commodityName,
+                closingBags: pos.currentBags,
+                closingWeightQtls: pos.currentWeightQtls,
+                amcr: pos.amcr,
+                amci: amciVal,
+                storageLossQtls,
+                storageGainQtls,
+                madeUpBags,
+                remarks: $('kill-remarks').value.trim(),
+                killedBy: state.user?.email || ADMIN_EMAIL
+            });
+            closeModal('modal-kill');
+            showToast(`Stack ${pos.stackNo} killed & set to VACANT.`);
+        };
+
+        // ---------- TAB 2: DAILY RECEIPT / ISSUE ----------
+        window.switchDailySubTab = (mode) => {
+            state.dailySubTab = mode;
+            const isRec = mode === 'RECEIPT';
             $('subtab-receipt').className = `px-4 py-2 rounded-xl text-xs font-bold transition ${isRec ? 'bg-indigo-600 text-white shadow' : 'text-slate-600 hover:text-slate-900'}`;
             $('subtab-issue').className = `px-4 py-2 rounded-xl text-xs font-bold transition ${!isRec ? 'bg-amber-600 text-white shadow' : 'text-slate-600 hover:text-slate-900'}`;
 
             setText('daily-form-heading', isRec ? 'Record Daily Receipt (Inflow)' : 'Record Daily Issue (Outflow)');
             setText('daily-submit-btn', isRec ? 'Save Receipt' : 'Save Issue');
             $('daily-submit-btn').className = `px-6 py-2.5 rounded-xl text-white text-sm font-bold shadow-md transition ${isRec ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-amber-600 hover:bg-amber-700'}`;
-            setText('daily-log-title', isRec ? 'Recent Receipts Log' : 'Recent Issues Log');
+            setText('daily-log-title', isRec ? 'Recent Receipts Log (Transfer In & Procurement)' : 'Recent Issues Log (Transfer Out & Schemes)');
+
+            // Excel panel labels
             setText('toggle-daily-excel-label', isRec ? 'Upload Receipt Excel' : 'Upload Issue Excel');
             setText('daily-excel-title', isRec ? 'Bulk Upload Daily Receipts (Excel)' : 'Bulk Upload Daily Issues (Excel)');
             setText('daily-excel-tpl-label', isRec ? 'Download Receipt Template (.xlsx)' : 'Download Issue Template (.xlsx)');
-
-            // Reset Excel preview when switching subtabs
-            state.dailyParsedRows = [];
             $('daily-excel-preview-wrap').classList.add('hidden');
             $('daily-excel-post-btn').disabled = true;
             $('daily-excel-file').value = '';
+            state.dailyParsedRows = [];
 
+            $('tx-receipt-type-wrap').classList.toggle('hidden', !isRec);
+            $('tx-issue-type-wrap').classList.toggle('hidden', isRec);
+            $('tx-commodity-wrap').classList.toggle('hidden', !isRec);
+
+            resetDailyForm();
             updateTransactionFieldVisibility();
             renderDailyLog();
         };
 
         window.updateTransactionFieldVisibility = () => {
             const isRec = state.dailySubTab === 'RECEIPT';
-            $('tx-receipt-type-wrap').classList.toggle('hidden', !isRec);
-            $('tx-issue-type-wrap').classList.toggle('hidden', isRec);
-            $('tx-commodity-wrap').classList.toggle('hidden', !isRec);
-
             const recType = $('tx-receipt-type').value;
             const issType = $('tx-issue-type').value;
 
@@ -1274,18 +1559,7 @@
             $('fields-issue-transfer').classList.toggle('hidden', !(!isRec && issType === 'TRANSFER_OUT'));
             $('fields-issue-scheme').classList.toggle('hidden', !(!isRec && issType === 'SCHEME_ISSUE'));
 
-            // Toggle required attributes cleanly
-            $('tx-from-depot').required = isRec && recType === 'MOVEMENT';
-            $('tx-rr-no').required = isRec && recType === 'MOVEMENT';
-            $('tx-agency').required = isRec && recType === 'PROCUREMENT';
-            $('tx-mandi').required = isRec && recType === 'PROCUREMENT';
-            $('tx-lot-no').required = isRec && recType === 'PROCUREMENT';
-            $('tx-commodity-id').required = isRec;
-
-            $('tx-out-rr').required = !isRec && issType === 'TRANSFER_OUT';
-            $('tx-ro-id').required = !isRec && issType === 'SCHEME_ISSUE';
-
-            checkCapacityWarning();
+            if (!isRec && issType === 'SCHEME_ISSUE') onROChange();
         };
 
         window.onReceiptTypeChange = () => updateTransactionFieldVisibility();
@@ -1299,47 +1573,49 @@
         };
 
         function renderDailyDropdowns() {
-            const cSel = $('tx-commodity-id');
-            const prevC = cSel.value;
-            cSel.innerHTML = `<option value="">-- Select Commodity --</option>` + state.commodities.map(c => `<option value="${c.id}">${c.name}${c.variety ? ' (' + c.variety + ')' : ''}</option>`).join('');
-            if (prevC) cSel.value = prevC;
+            const commSel = $('tx-commodity-id');
+            const prevComm = commSel.value;
+            commSel.innerHTML = `<option value="">-- Select Commodity --</option>` +
+                state.commodities.map(c => `<option value="${c.id}">${c.name}${c.variety ? ' (' + c.variety + ')' : ''}</option>`).join('');
+            if (prevComm) commSel.value = prevComm;
 
             const roSel = $('tx-ro-id');
-            const prevRO = roSel.value;
-            roSel.innerHTML = `<option value="">-- Select Release Order --</option>` + state.release_orders.map(r => `<option value="${r.id}">${r.roNo} &mdash; ${r.party} (${r.scheme || 'Scheme'})</option>`).join('');
-            if (prevRO) roSel.value = prevRO;
+            const prevRo = roSel.value;
+            roSel.innerHTML = `<option value="">-- Select Release Order --</option>` +
+                state.release_orders.map(r => `<option value="${r.id}">${r.roNo} — ${r.party || ''} (${r.scheme || 'Scheme'})</option>`).join('');
+            if (prevRo) roSel.value = prevRo;
             onROChange();
         }
 
-        // ---------- Live Stack Search & Quick Create Pop-Out ----------
+        // ---------- LIVE STACK SEARCH & CREATE NEW STACK POP-OUT ----------
         window.filterStackSearch = () => {
-            const term = ($('tx-stack-search').value || '').trim().toLowerCase();
-            const positions = computeStackPositions();
-            const matches = positions.filter(p => !term || `${p.stackNo} ${p.godownName} ${p.shedName} ${p.commodityName} ${p.status}`.toLowerCase().includes(term));
-
+            const q = ($('tx-stack-search').value || '').trim().toLowerCase();
             const dd = $('stack-search-dropdown');
-            let html = matches.map(p => `
-                <button type="button" onclick="selectSearchStack('${p.id}')" class="w-full text-left px-3.5 py-2.5 hover:bg-indigo-50 border-b border-slate-100 flex items-center justify-between gap-2">
+            const positions = computeStackPositions();
+            const matches = positions.filter(p =>
+                !q || `${p.stackNo} ${p.godownName} ${p.shedName} ${p.commodityName} ${p.stackStatus}`.toLowerCase().includes(q)
+            );
+
+            let html = matches.slice(0, 25).map(p => `
+                <button type="button" onclick="selectSearchedStack('${p.id}')"
+                    class="w-full text-left px-3.5 py-2.5 hover:bg-indigo-50 border-b border-slate-100 flex items-center justify-between gap-2">
                     <div>
-                        <div class="font-bold text-xs text-slate-900">${p.stackNo} <span class="font-normal text-slate-500">(${p.godownName} / ${p.shedName})</span></div>
-                        <div class="text-[11px] text-slate-500">${p.commodityName || 'VACANT'} &bull; Bal: <strong>${formatNum(p.currentBags)}</strong> Bags / ${formatQtls(p.currentWeightQtls)} Qtls</div>
+                        <div class="text-xs font-bold text-slate-900">${p.stackNo} <span class="font-normal text-slate-500">(${p.godownName} / ${p.shedName})</span></div>
+                        <div class="text-[11px] text-slate-500">${p.commodityName} &bull; Bal: ${fmtInt(p.currentBags)} Bags / ${fmtQtls(p.currentWeightQtls)} Qtls</div>
                     </div>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 shrink-0">${p.status}</span>
-                </button>
-            `).join('');
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 shrink-0">${p.stackStatus}</span>
+                </button>`).join('');
 
             if (state.dailySubTab === 'RECEIPT') {
-                const exact = positions.some(p => p.stackNo.toLowerCase() === term && term !== '');
-                if (!exact) {
-                    const safeLabel = term ? term.toUpperCase() : 'New Stack';
-                    html += `
-                        <button type="button" onclick="openQuickNewStackModal('${term.replace(/'/g, '')}')" class="w-full text-left px-3.5 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center gap-2">
-                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                            <span>Create New Stack "${safeLabel}"</span>
-                        </button>`;
-                }
+                const label = q ? `Create New Stack "${$('tx-stack-search').value.trim().toUpperCase()}"` : 'Create New Stack...';
+                html += `
+                    <button type="button" onclick="openQuickNewStackModal()"
+                        class="w-full text-left px-3.5 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center gap-2">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>${label}</span>
+                    </button>`;
             } else if (!matches.length) {
-                html = `<div class="p-3 text-xs text-slate-400 text-center">No matching stack found.</div>`;
+                html = `<div class="px-3.5 py-3 text-xs text-slate-400">No matching stack found.</div>`;
             }
 
             dd.innerHTML = html;
@@ -1348,16 +1624,20 @@
         };
 
         window.handleStackSearchKey = (e) => {
-            if (e.key === 'Enter' && !$('tx-stack-id').value && state.dailySubTab === 'RECEIPT') {
-                e.preventDefault();
-                const term = $('tx-stack-search').value.trim();
-                const match = state.stacks.find(s => s.stackNo.toLowerCase() === term.toLowerCase());
-                if (match) selectSearchStack(match.id);
-                else openQuickNewStackModal(term);
+            if (e.key === 'Enter') {
+                const q = $('tx-stack-search').value.trim();
+                const exact = state.stacks.find(s => s.stackNo.toLowerCase() === q.toLowerCase());
+                if (exact) {
+                    e.preventDefault();
+                    selectSearchedStack(exact.id);
+                } else if (state.dailySubTab === 'RECEIPT' && q) {
+                    e.preventDefault();
+                    openQuickNewStackModal();
+                }
             }
         };
 
-        window.selectSearchStack = (stackId) => {
+        window.selectSearchedStack = (stackId) => {
             const pos = computeStackPositions().find(p => p.id === stackId);
             if (!pos) return;
             $('tx-stack-id').value = pos.id;
@@ -1366,7 +1646,7 @@
             if (pos.commodityId && state.dailySubTab === 'RECEIPT') {
                 $('tx-commodity-id').value = pos.commodityId;
             }
-            updateSelectedStackBanner(pos);
+            updateSelectedStackBanner();
             checkCapacityWarning();
         };
 
@@ -1375,30 +1655,37 @@
             $('tx-stack-search').value = '';
             $('tx-stack-banner').classList.add('hidden');
             $('tx-capacity-warning').classList.add('hidden');
-            $('stack-search-dropdown').classList.add('hidden');
         };
 
-        function updateSelectedStackBanner(pos) {
-            const b = $('tx-stack-banner');
-            if (!pos) { b.classList.add('hidden'); return; }
-            b.innerHTML = `
-                <div><strong>${pos.stackNo}</strong> (${pos.godownName} / ${pos.shedName}) &bull; Commodity: <strong>${pos.commodityName || 'VACANT'}</strong></div>
-                <div>Balance: <strong>${formatNum(pos.currentBags)} Bags</strong> / <strong>${formatQtls(pos.currentWeightQtls)} Qtls</strong> &bull; Max: ${formatNum(pos.maxBags)} Bags &bull; Status: <strong>${pos.status}</strong></div>
-            `;
-            b.classList.remove('hidden');
+        function updateSelectedStackBanner() {
+            const stackId = $('tx-stack-id').value;
+            const banner = $('tx-stack-banner');
+            if (!stackId) { banner.classList.add('hidden'); return; }
+            const pos = computeStackPositions().find(p => p.id === stackId);
+            if (!pos) { banner.classList.add('hidden'); return; }
+            banner.innerHTML = `
+                <div><strong>Stack ${pos.stackNo}</strong> &bull; ${pos.godownName} / ${pos.shedName} &bull; Commodity: <strong>${pos.commodityName}</strong></div>
+                <div class="flex flex-wrap gap-3">
+                    <span>Status: <strong>${pos.stackStatus}</strong></span>
+                    <span>Balance: <strong>${fmtInt(pos.currentBags)} Bags / ${fmtQtls(pos.currentWeightQtls)} Qtls</strong></span>
+                    <span>Max Bags: <strong>${fmtInt(pos.maxBags)}</strong> (${fmtMT(pos.capacityMT)} MT)</span>
+                </div>`;
+            banner.classList.remove('hidden');
         }
 
         window.checkCapacityWarning = () => {
-            const stackId = $('tx-stack-id').value;
-            const bags = parseInt($('tx-bags').value, 10) || 0;
             const warn = $('tx-capacity-warning');
-            if (!stackId || !bags || state.dailySubTab !== 'RECEIPT') {
+            const stackId = $('tx-stack-id').value;
+            const bags = int($('tx-bags').value);
+            if (!stackId || bags <= 0 || state.dailySubTab !== 'RECEIPT') {
                 warn.classList.add('hidden');
                 return;
             }
             const pos = computeStackPositions().find(p => p.id === stackId);
-            if (pos && pos.maxBags > 0 && (pos.currentBags + bags) > pos.maxBags) {
-                warn.textContent = `CAPACITY EXCEEDED WARNING: New balance will be ${formatNum(pos.currentBags + bags)} Bags (Max nominal: ${formatNum(pos.maxBags)} Bags). Transaction is allowed per Blueprint.`;
+            if (!pos || !pos.maxBags) { warn.classList.add('hidden'); return; }
+            const newBags = pos.currentBags + bags;
+            if (newBags > pos.maxBags) {
+                warn.textContent = `⚠ CAPACITY EXCEEDED WARNING: New total (${fmtInt(newBags)} Bags) exceeds nominal Max Bags (${fmtInt(pos.maxBags)}). Transaction is ALLOWED per Blueprint.`;
                 warn.classList.remove('hidden');
             } else {
                 warn.classList.add('hidden');
@@ -1411,300 +1698,367 @@
             }
         });
 
-        // Quick Create New Stack Modal
-        window.openQuickNewStackModal = (prefill = '') => {
+        // Quick New Stack Modal
+        window.openQuickNewStackModal = () => {
             $('stack-search-dropdown').classList.add('hidden');
-            if (!state.godowns.length || !state.sheds.length) {
-                showToast('Please create at least one Godown & Shed in Master Data first.', 'warn');
-                return;
-            }
-            $('qs-stack-no').value = prefill.toUpperCase();
-            $('qs-godown-id').innerHTML = state.godowns.map(g => `<option value="${g.id}">${g.name} (${g.code})</option>`).join('');
+            const typed = $('tx-stack-search').value.trim().split(' ')[0].toUpperCase();
+            $('qs-stack-no').value = typed;
+            const gSel = $('qs-godown-id');
+            gSel.innerHTML = state.godowns.length
+                ? state.godowns.map(g => `<option value="${g.id}">${g.name || g.code}</option>`).join('')
+                : `<option value="">No Godown — Add in Masters</option>`;
             populateQuickSheds();
+            autoSelectQuickShed();
             $('modal-new-stack').classList.remove('hidden');
         };
 
         window.populateQuickSheds = () => {
             const gid = $('qs-godown-id').value;
-            const list = state.sheds.filter(s => s.godownId === gid);
-            $('qs-shed-id').innerHTML = list.length
-                ? list.map(s => `<option value="${s.id}">${s.name} (${s.code})</option>`).join('')
-                : `<option value="">No sheds in this godown</option>`;
+            const sheds = state.sheds.filter(s => !gid || s.godownId === gid);
+            $('qs-shed-id').innerHTML = `<option value="">-- Auto-create from Stack No. --</option>` +
+                sheds.map(s => `<option value="${s.id}">${s.name || s.code}</option>`).join('');
+            autoSelectQuickShed();
+        };
+
+        window.autoSelectQuickShed = () => {
+            const stackNo = $('qs-stack-no')?.value || '';
+            const shedCode = extractShedCodeFromStackNo(stackNo);
+            setText('qs-shed-hint', shedCode ? `Auto Shed: ${shedCode}` : '');
+            if (!shedCode) return;
+            const match = findShedByCode(shedCode);
+            if (match) {
+                if ($('qs-godown-id').value !== match.godownId) {
+                    $('qs-godown-id').value = match.godownId;
+                    const sheds = state.sheds.filter(s => s.godownId === match.godownId);
+                    $('qs-shed-id').innerHTML = `<option value="">-- Auto-create from Stack No. --</option>` +
+                        sheds.map(s => `<option value="${s.id}">${s.name || s.code}</option>`).join('');
+                }
+                $('qs-shed-id').value = match.id;
+            }
         };
 
         window.saveQuickNewStack = async (e) => {
             e.preventDefault();
             const stackNo = $('qs-stack-no').value.trim().toUpperCase();
             const godownId = $('qs-godown-id').value;
-            const shedId = $('qs-shed-id').value;
-            const maxBags = parseInt($('qs-max-bags').value, 10) || 3000;
-            const capacityKgPerBag = parseFloat($('qs-kg-bag').value) || 50;
-            if (!shedId) { showToast('Please select a valid Shed.', 'error'); return; }
-            if (state.stacks.some(s => s.stackNo.toLowerCase() === stackNo.toLowerCase())) {
-                showToast('Stack No. already exists!', 'error');
+            let shedId = $('qs-shed-id').value;
+            const maxBags = int($('qs-max-bags').value);
+            const kgPerBag = num($('qs-kg-bag').value) || 50;
+            if (!stackNo || !godownId) {
+                showToast('Please ensure Godown and Stack No. are provided.', 'error');
                 return;
             }
-            try {
-                const created = await dbAdd('stacks', {
-                    stackNo, godownId, shedId, maxBags, capacityKgPerBag,
-                    capacityMT: (maxBags * capacityKgPerBag) / 1000
-                });
-                closeModal('modal-new-stack');
-                showToast(`Stack ${stackNo} created & selected!`);
-                setTimeout(() => selectSearchStack(created.id), 150);
-            } catch (err) {
-                showToast('Error creating stack: ' + err.message, 'error');
+            if (state.stacks.some(s => s.stackNo.toLowerCase() === stackNo.toLowerCase())) {
+                showToast(`Stack ${stackNo} already exists!`, 'error');
+                return;
             }
+            // Auto-fetch or auto-create Shed from Stack No. (e.g. 1A05 -> 1A, 11A12 -> 11A)
+            if (!shedId) {
+                const shedCode = extractShedCodeFromStackNo(stackNo);
+                if (!shedCode) {
+                    showToast('Select a Shed or enter a valid Stack No. (e.g. 1A05, 11A12).', 'error');
+                    return;
+                }
+                const existingShed = findShedByCode(shedCode, godownId);
+                if (existingShed) {
+                    shedId = existingShed.id;
+                } else {
+                    shedId = await dbAdd('sheds', { godownId, code: shedCode, name: shedCode, status: 'ACTIVE' });
+                    if (!state.demoMode) state.sheds.push({ id: shedId, godownId, code: shedCode, name: shedCode, status: 'ACTIVE' });
+                }
+            }
+            const newId = await dbAdd('stacks', {
+                stackNo,
+                godownId,
+                shedId,
+                maxBags,
+                capacityKgPerBag: kgPerBag,
+                capacityMT: (maxBags * kgPerBag) / 1000,
+                status: 'ACTIVE'
+            });
+            closeModal('modal-new-stack');
+            showToast(`Stack ${stackNo} created & selected.`);
+            setTimeout(() => selectSearchedStack(newId), 200);
         };
 
-        // ---------- Save Receipt / Issue + Made-Up Bags Pop-Out ----------
+        // ---------- SAVE TRANSACTION (RECEIPT / ISSUE + MADE-UP BAGS POP-OUT) ----------
+        window.resetDailyForm = () => {
+            $('tx-edit-id').value = '';
+            $('tx-date').value = todayStr();
+            clearSelectedStack();
+            $('tx-from-depot').value = '';
+            $('tx-rr-no').value = '';
+            $('tx-vehicle-mov').value = '';
+            $('tx-agency').value = '';
+            $('tx-mandi').value = '';
+            $('tx-lot-no').value = '';
+            $('tx-truck-no').value = '';
+            $('tx-out-rr').value = '';
+            $('tx-to-depot').value = '';
+            $('tx-out-vehicle').value = '';
+            $('tx-scheme-vehicle').value = '';
+            $('tx-bags').value = '';
+            $('tx-weight').value = '';
+            $('tx-moisture').value = '';
+            setText('daily-submit-btn', state.dailySubTab === 'RECEIPT' ? 'Save Receipt' : 'Save Issue');
+        };
+
         window.saveTransaction = async (e) => {
             e.preventDefault();
             const isRec = state.dailySubTab === 'RECEIPT';
-            const stackId = $('tx-stack-id').value;
+            const editId = $('tx-edit-id').value;
+            let stackId = $('tx-stack-id').value;
+
+            // If user typed a new stack in Receipt without selecting from list
+            if (!stackId && isRec && $('tx-stack-search').value.trim()) {
+                openQuickNewStackModal();
+                return;
+            }
             if (!stackId) {
-                if (isRec && $('tx-stack-search').value.trim()) {
-                    openQuickNewStackModal($('tx-stack-search').value.trim());
-                } else {
-                    showToast('Please select a Stack from the search box.', 'error');
-                }
+                showToast('Please select a Stack from the live search box.', 'error');
                 return;
             }
 
             const pos = computeStackPositions().find(p => p.id === stackId);
-            const bags = parseInt($('tx-bags').value, 10) || 0;
-            const weightQtls = parseFloat($('tx-weight').value) || 0;
-            const moistureVal = $('tx-moisture').value.trim();
-            const moisture = moistureVal !== '' ? parseFloat(moistureVal) : null;
             const date = $('tx-date').value || todayStr();
+            const bags = int($('tx-bags').value);
+            const weightQtls = num($('tx-weight').value);
+            const moisture = $('tx-moisture').value !== '' ? num($('tx-moisture').value) : '';
 
             if (bags <= 0 || weightQtls <= 0) {
-                showToast('Bags and Actual Weight (Qtls) must be greater than zero.', 'error');
+                showToast('Bags and Actual Weight (Qtls) must be greater than 0.', 'error');
                 return;
             }
 
-            // Issue Check: If Bags > Balance Bags, Pop-out Made-Up Bags Modal
-            if (!isRec) {
-                if (pos.status === 'VACANT' && pos.currentBags <= 0) {
-                    showToast('Cannot issue from a VACANT stack.', 'error');
-                    return;
-                }
-                if (bags > pos.currentBags) {
-                    const shortfall = bags - pos.currentBags;
-                    $('mu-stack-id').value = pos.id;
-                    $('mu-bags').value = shortfall;
-                    $('mu-remarks').value = '';
-                    $('mu-summary').innerHTML = `
-                        <div>Stack: <strong>${pos.stackNo}</strong> (${pos.commodityName || '-'})</div>
-                        <div>Current Balance Bags: <strong>${formatNum(pos.currentBags)}</strong></div>
-                        <div>Requested Issue Bags: <strong>${formatNum(bags)}</strong> &rarr; Shortfall: <strong class="text-rose-600">${formatNum(shortfall)} Bags</strong></div>
-                    `;
-                    $('modal-madeup').classList.remove('hidden');
-                    return;
-                }
-            }
-
-            const payload = { date, type: state.dailySubTab, stackId, bags, weightQtls, moisture };
+            let payload = {
+                type: isRec ? 'RECEIPT' : 'ISSUE',
+                date,
+                stackId,
+                bags,
+                weightQtls,
+                moisture,
+                createdBy: state.user?.email || ADMIN_EMAIL
+            };
 
             if (isRec) {
+                const commodityId = $('tx-commodity-id').value;
+                if (!commodityId) { showToast('Please select a Commodity.', 'error'); return; }
+                payload.commodityId = commodityId;
                 const recType = $('tx-receipt-type').value;
                 payload.receiptType = recType;
-                payload.commodityId = $('tx-commodity-id').value;
-                if (!payload.commodityId) { showToast('Please select a Commodity.', 'error'); return; }
+
                 if (recType === 'MOVEMENT') {
+                    const fromDepot = $('tx-from-depot').value.trim();
+                    const refNo = $('tx-rr-no').value.trim();
+                    if (!fromDepot || !refNo) { showToast('From Depot and RR No./Challan No. are required.', 'error'); return; }
+                    payload.head = 'Transfer In';
                     payload.movementMode = $('tx-move-mode').value;
-                    payload.fromDepot = $('tx-from-depot').value.trim();
-                    payload.refNo = $('tx-rr-no').value.trim();
+                    payload.fromDepot = fromDepot;
+                    payload.refNo = refNo;
                     payload.vehicleNo = $('tx-vehicle-mov').value.trim();
                 } else {
-                    payload.agency = $('tx-agency').value.trim();
-                    payload.mandi = $('tx-mandi').value.trim();
-                    payload.lotNo = $('tx-lot-no').value.trim();
+                    const agency = $('tx-agency').value.trim();
+                    const mandi = $('tx-mandi').value.trim();
+                    const lotNo = $('tx-lot-no').value.trim();
+                    if (!agency || !mandi || !lotNo) { showToast('Agency, Mandi/Rice Mill, and Lot No. are required.', 'error'); return; }
+                    payload.head = 'Procurement';
+                    payload.agency = agency;
+                    payload.mandi = mandi;
+                    payload.refNo = lotNo;
                     payload.vehicleNo = $('tx-truck-no').value.trim();
                 }
             } else {
+                // ISSUE: Check if bags exceed stack balance -> Pop-out Made-Up Bags modal
+                let effectiveBal = pos ? pos.currentBags : 0;
+                if (editId) {
+                    const prev = state.transactions.find(t => t.id === editId);
+                    if (prev && prev.stackId === stackId) effectiveBal += int(prev.bags);
+                }
+                if (bags > effectiveBal) {
+                    openMadeUpModal(pos, bags, effectiveBal);
+                    return;
+                }
+
+                payload.commodityId = pos?.commodityId || '';
                 const issType = $('tx-issue-type').value;
                 payload.issueType = issType;
-                payload.commodityId = pos.commodityId || '';
+
                 if (issType === 'TRANSFER_OUT') {
+                    const refNo = $('tx-out-rr').value.trim();
+                    if (!refNo) { showToast('RR No./Challan No. is required for Transfer Out.', 'error'); return; }
+                    payload.head = 'Transfer Out';
                     payload.movementMode = $('tx-out-mode').value;
-                    payload.refNo = $('tx-out-rr').value.trim();
+                    payload.refNo = refNo;
                     payload.toDepot = $('tx-to-depot').value.trim();
                     payload.vehicleNo = $('tx-out-vehicle').value.trim();
                 } else {
                     const roId = $('tx-ro-id').value;
                     const ro = state.release_orders.find(r => r.id === roId);
-                    if (!ro) { showToast('Please select a Release Order.', 'error'); return; }
+                    if (!ro) { showToast('Please select a valid Release Order.', 'error'); return; }
+                    payload.head = 'Issue in Schemes';
                     payload.roId = ro.id;
-                    payload.roNo = ro.roNo;
-                    payload.party = ro.party;
+                    payload.refNo = ro.roNo;
+                    payload.party = ro.party || '';
                     payload.scheme = ro.scheme || '';
                     payload.vehicleNo = $('tx-scheme-vehicle').value.trim();
                 }
             }
 
-            try {
+            if (editId) {
+                await dbUpdate('transactions', editId, payload);
+                showToast('Transaction updated.');
+            } else {
                 await dbAdd('transactions', payload);
-                showToast(isRec ? 'Receipt saved successfully!' : 'Issue saved successfully!');
-                const newBagsAfterIssue = !isRec ? (pos.currentBags - bags) : null;
-                resetDailyForm();
-                // Blueprint Section 9: Prompt Kill if Issue brings bags to 0
-                if (!isRec && newBagsAfterIssue === 0) {
-                    setTimeout(() => openKillModal(stackId), 250);
-                }
-            } catch (err) {
-                showToast('Error saving transaction: ' + err.message, 'error');
+                showToast(isRec ? 'Receipt saved successfully.' : 'Issue saved successfully.');
+            }
+
+            const checkStackId = stackId;
+            resetDailyForm();
+
+            // Blueprint Section 9: If Issue brings bags to 0, remind user they can Kill Stack
+            if (!isRec) {
+                setTimeout(() => {
+                    const updatedPos = computeStackPositions().find(p => p.id === checkStackId);
+                    if (updatedPos && updatedPos.currentBags === 0 && updatedPos.stackStatus === 'UNDER ISSUE') {
+                        openKillModal(checkStackId);
+                    }
+                }, 250);
             }
         };
+
+        // Made-Up Bags Pop-Out
+        function openMadeUpModal(pos, requestedBags, currentBal) {
+            const shortfall = Math.max(1, requestedBags - currentBal);
+            $('mu-stack-id').value = pos.id;
+            $('mu-bags').value = shortfall;
+            $('mu-remarks').value = '';
+            $('mu-summary').innerHTML = `
+                <div>Stack: <strong>${pos.stackNo}</strong> (${pos.commodityName})</div>
+                <div>Current Balance Bags: <strong>${fmtInt(currentBal)}</strong></div>
+                <div>Requested Issue Bags: <strong>${fmtInt(requestedBags)}</strong></div>
+                <div class="text-rose-700 font-bold">Shortfall: ${fmtInt(shortfall)} Bags</div>
+            `;
+            $('modal-madeup').classList.remove('hidden');
+        }
 
         window.confirmAddMadeUpBags = async (e) => {
             e.preventDefault();
             const stackId = $('mu-stack-id').value;
-            const bags = parseInt($('mu-bags').value, 10) || 0;
-            const remarks = $('mu-remarks').value.trim();
+            const bags = int($('mu-bags').value);
             const pos = computeStackPositions().find(p => p.id === stackId);
             if (!pos || bags <= 0) return;
 
-            try {
-                await dbAdd('transactions', {
-                    date: $('tx-date').value || todayStr(),
-                    type: 'MADE_UP',
-                    stackId,
-                    commodityId: pos.commodityId || '',
-                    bags,
-                    weightQtls: 0,
-                    remarks: remarks || 'Added during Issue'
-                });
-                closeModal('modal-madeup');
-                showToast(`Added ${bags} Made-Up Bags to ${pos.stackNo}. You can now save the Issue!`);
-                setTimeout(() => {
-                    const updated = computeStackPositions().find(p => p.id === stackId);
-                    updateSelectedStackBanner(updated);
-                }, 150);
-            } catch (err) {
-                showToast('Error adding Made-Up Bags: ' + err.message, 'error');
-            }
-        };
-
-        window.resetDailyForm = () => {
-            $('daily-form').reset();
-            $('tx-date').value = todayStr();
-            clearSelectedStack();
-            updateTransactionFieldVisibility();
+            await dbAdd('transactions', {
+                type: 'MADE_UP',
+                head: 'Made Up Bags',
+                date: $('tx-date').value || todayStr(),
+                stackId,
+                commodityId: pos.commodityId || '',
+                bags,
+                weightQtls: 0,
+                remarks: $('mu-remarks').value.trim(),
+                createdBy: state.user?.email || ADMIN_EMAIL
+            });
+            closeModal('modal-madeup');
+            showToast(`Added ${fmtInt(bags)} Made-Up Bags to Stack ${pos.stackNo}. You can now save the Issue.`);
+            setTimeout(() => updateSelectedStackBanner(), 200);
         };
 
         function renderDailyLog() {
             const isRec = state.dailySubTab === 'RECEIPT';
-            const sMap = Object.fromEntries(state.stacks.map(s => [s.id, s]));
-            const cMap = Object.fromEntries(state.commodities.map(c => [c.id, c]));
-            const list = state.transactions
-                .filter(t => t.type === state.dailySubTab)
+            const rows = state.transactions
+                .filter(t => t.type === (isRec ? 'RECEIPT' : 'ISSUE'))
                 .sort((a, b) => (b.date + (b.createdAt || '')).localeCompare(a.date + (a.createdAt || '')));
-
-            setText('daily-log-count', `${list.length} records`);
-            $('daily-log-tbody').innerHTML = list.length ? list.map(t => {
-                const st = sMap[t.stackId];
-                const cm = cMap[t.commodityId];
-                let head = '', details = '';
-                if (isRec) {
-                    if (t.receiptType === 'PROCUREMENT') {
-                        head = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Procurement</span>';
-                        details = `${t.agency || '-'} | ${t.mandi || '-'} | Lot: ${t.lotNo || '-'}${t.vehicleNo ? ' | ' + t.vehicleNo : ''}`;
-                    } else {
-                        head = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">Transfer In</span>';
-                        details = `${t.movementMode || ''} | From: ${t.fromDepot || '-'} | RR: ${t.refNo || '-'}${t.vehicleNo ? ' | ' + t.vehicleNo : ''}`;
-                    }
-                } else {
-                    if (t.issueType === 'SCHEME_ISSUE') {
-                        head = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-700">Issue in Schemes</span>';
-                        details = `RO: ${t.roNo || '-'} | ${t.party || '-'} (${t.scheme || '-'})${t.vehicleNo ? ' | ' + t.vehicleNo : ''}`;
-                    } else {
-                        head = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700">Transfer Out</span>';
-                        details = `${t.movementMode || ''} | RR: ${t.refNo || '-'}${t.toDepot ? ' | To: ' + t.toDepot : ''}${t.vehicleNo ? ' | ' + t.vehicleNo : ''}`;
-                    }
-                }
+            setText('daily-log-count', `${rows.length} records`);
+            const tbody = $('daily-log-tbody');
+            if (!rows.length) {
+                tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-6 text-center text-slate-400">No ${isRec ? 'receipt' : 'issue'} transactions recorded yet.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = rows.slice(0, 50).map(t => {
+                const st = getStackObj(t.stackId);
+                const details = isRec
+                    ? (t.receiptType === 'MOVEMENT'
+                        ? `${t.movementMode || ''} | Depot: ${t.fromDepot || '-'} | RR: ${t.refNo || '-'}${t.vehicleNo ? ' | Veh: ' + t.vehicleNo : ''}`
+                        : `Agency: ${t.agency || '-'} | Mandi: ${t.mandi || '-'} | Lot: ${t.refNo || '-'}${t.vehicleNo ? ' | Truck: ' + t.vehicleNo : ''}`)
+                    : (t.issueType === 'TRANSFER_OUT'
+                        ? `${t.movementMode || ''} | RR: ${t.refNo || '-'}${t.toDepot ? ' | To: ' + t.toDepot : ''}${t.vehicleNo ? ' | Veh: ' + t.vehicleNo : ''}`
+                        : `RO: ${t.refNo || '-'} | Party: ${t.party || '-'} | Scheme: ${t.scheme || '-'}${t.vehicleNo ? ' | Veh: ' + t.vehicleNo : ''}`);
                 return `
                 <tr class="hover:bg-slate-50">
-                    <td class="px-4 py-2.5 text-slate-600">${t.date}</td>
-                    <td class="px-4 py-2.5">${head}</td>
-                    <td class="px-4 py-2.5 font-bold text-slate-900">${st ? st.stackNo : '-'}</td>
-                    <td class="px-4 py-2.5 text-slate-700">${cm ? cm.name : '-'}</td>
+                    <td class="px-4 py-2.5 whitespace-nowrap">${t.date}</td>
+                    <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">${t.head || t.type}</span></td>
+                    <td class="px-4 py-2.5 font-bold">${st?.stackNo || '-'}</td>
+                    <td class="px-4 py-2.5">${getCommodityName(t.commodityId)}</td>
                     <td class="px-4 py-2.5 text-slate-600">${details}</td>
-                    <td class="px-4 py-2.5 text-right font-semibold">${formatNum(t.bags)}</td>
-                    <td class="px-4 py-2.5 text-right font-semibold text-indigo-700">${formatQtls(t.weightQtls)}</td>
-                    <td class="px-4 py-2.5 text-right text-slate-500">${t.moisture !== null && t.moisture !== undefined ? t.moisture + '%' : '-'}</td>
-                    <td class="px-4 py-2.5 text-center">
-                        <button onclick="deleteTransaction('${t.id}')" class="text-rose-600 hover:underline text-[11px] font-semibold">Delete</button>
+                    <td class="px-4 py-2.5 text-right font-bold">${fmtInt(t.bags)}</td>
+                    <td class="px-4 py-2.5 text-right font-mono">${fmtQtls(t.weightQtls)}</td>
+                    <td class="px-4 py-2.5 text-right">${t.moisture !== '' && t.moisture != null ? num(t.moisture).toFixed(2) : '-'}</td>
+                    <td class="px-4 py-2.5 text-center space-x-2 whitespace-nowrap">
+                        ${canEditDelete() ? `
+                            <button onclick="editTransaction('${t.id}')" class="text-indigo-600 hover:underline font-semibold">Edit</button>
+                            <button onclick="deleteTransaction('${t.id}')" class="text-rose-600 hover:underline font-semibold">Delete</button>
+                        ` : `<span class="text-slate-400 text-[11px]">Locked</span>`}
                     </td>
                 </tr>`;
-            }).join('') : `<tr><td colspan="9" class="px-4 py-6 text-center text-slate-400">No ${isRec ? 'receipt' : 'issue'} entries recorded yet.</td></tr>`;
+            }).join('');
         }
 
+        window.editTransaction = (id) => {
+            if (!canEditDelete()) {
+                showToast('Edit option is not available for your role.', 'error');
+                return;
+            }
+            const t = state.transactions.find(x => x.id === id);
+            if (!t) return;
+            $('tx-edit-id').value = t.id;
+            $('tx-date').value = t.date;
+            selectSearchedStack(t.stackId);
+            if (t.type === 'RECEIPT') {
+                $('tx-receipt-type').value = t.receiptType || 'MOVEMENT';
+                updateTransactionFieldVisibility();
+                $('tx-commodity-id').value = t.commodityId || '';
+                if (t.receiptType === 'MOVEMENT') {
+                    $('tx-move-mode').value = t.movementMode || 'By Rake';
+                    $('tx-from-depot').value = t.fromDepot || '';
+                    $('tx-rr-no').value = t.refNo || '';
+                    $('tx-vehicle-mov').value = t.vehicleNo || '';
+                } else {
+                    $('tx-agency').value = t.agency || '';
+                    $('tx-mandi').value = t.mandi || '';
+                    $('tx-lot-no').value = t.refNo || '';
+                    $('tx-truck-no').value = t.vehicleNo || '';
+                }
+            } else {
+                $('tx-issue-type').value = t.issueType || 'TRANSFER_OUT';
+                updateTransactionFieldVisibility();
+                if (t.issueType === 'TRANSFER_OUT') {
+                    $('tx-out-mode').value = t.movementMode || 'By Rake';
+                    $('tx-out-rr').value = t.refNo || '';
+                    $('tx-to-depot').value = t.toDepot || '';
+                    $('tx-out-vehicle').value = t.vehicleNo || '';
+                } else {
+                    $('tx-ro-id').value = t.roId || '';
+                    onROChange();
+                    $('tx-scheme-vehicle').value = t.vehicleNo || '';
+                }
+            }
+            $('tx-bags').value = t.bags;
+            $('tx-weight').value = t.weightQtls;
+            $('tx-moisture').value = t.moisture ?? '';
+            setText('daily-submit-btn', 'Update Transaction');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
         window.deleteTransaction = (id) => {
-            openConfirm('Delete Transaction', 'Delete this transaction? Stack balance will be recalculated immediately.', async () => {
+            if (!canEditDelete()) {
+                showToast('Delete option is not available for your role.', 'error');
+                return;
+            }
+            openConfirm('Delete Transaction', 'Are you sure you want to delete this transaction?', async () => {
                 await dbDelete('transactions', id);
                 showToast('Transaction deleted.');
             });
-        };
-
-        // ---------- STACK KILL WORKFLOW ----------
-        window.openKillModal = (stackId) => {
-            const pos = computeStackPositions().find(p => p.id === stackId);
-            if (!pos) return;
-            $('kill-stack-id').value = pos.id;
-            $('kill-date').value = todayStr();
-            $('kill-amci').value = pos.amci !== null ? pos.amci.toFixed(2) : '';
-            $('kill-remarks').value = '';
-
-            let loss = 0, gain = 0, madeUp = 0;
-            if (pos.currentBags < 0) madeUp = Math.abs(pos.currentBags);
-            if (pos.currentWeightQtls > 0) loss = pos.currentWeightQtls;
-            else if (pos.currentWeightQtls < 0) gain = Math.abs(pos.currentWeightQtls);
-
-            $('kill-summary').innerHTML = `
-                <div class="flex justify-between"><span>Stack / Commodity:</span><strong>${pos.stackNo} (${pos.commodityName || '-'})</strong></div>
-                <div class="flex justify-between"><span>Closing Bags:</span><strong>${formatNum(pos.currentBags)}</strong></div>
-                <div class="flex justify-between"><span>Closing Weight:</span><strong>${formatQtls(pos.currentWeightQtls)} Qtls</strong></div>
-                <div class="pt-2 border-t border-slate-200 flex justify-between text-rose-600"><span>Storage Loss:</span><strong>${formatQtls(loss)} Qtls</strong></div>
-                <div class="flex justify-between text-emerald-600"><span>Storage Gain:</span><strong>${formatQtls(gain)} Qtls</strong></div>
-                <div class="flex justify-between text-amber-600"><span>Made Up Bags:</span><strong>${formatNum(madeUp)} Bags</strong></div>
-            `;
-            $('modal-kill').classList.remove('hidden');
-        };
-
-        window.confirmKillStack = async (e) => {
-            e.preventDefault();
-            const stackId = $('kill-stack-id').value;
-            const pos = computeStackPositions().find(p => p.id === stackId);
-            if (!pos) return;
-
-            const madeUpBags = pos.currentBags < 0 ? Math.abs(pos.currentBags) : 0;
-            const storageLossQtls = pos.currentWeightQtls > 0 ? Number(pos.currentWeightQtls.toFixed(5)) : 0;
-            const storageGainQtls = pos.currentWeightQtls < 0 ? Number(Math.abs(pos.currentWeightQtls).toFixed(5)) : 0;
-            const amciVal = $('kill-amci').value.trim();
-
-            try {
-                await dbAdd('stack_kills', {
-                    stackId: pos.id,
-                    stackNo: pos.stackNo,
-                    commodityId: pos.commodityId || '',
-                    commodityName: pos.commodityName || '',
-                    killDate: $('kill-date').value || todayStr(),
-                    closingBags: pos.currentBags,
-                    closingWeightQtls: pos.currentWeightQtls,
-                    storageLossQtls,
-                    storageGainQtls,
-                    madeUpBags,
-                    amcr: pos.amcr,
-                    amci: amciVal !== '' ? parseFloat(amciVal) : pos.amci,
-                    remarks: $('kill-remarks').value.trim(),
-                    killedBy: state.user?.email || 'vipininfci@gmail.com'
-                });
-                closeModal('modal-kill');
-                showToast(`Stack ${pos.stackNo} killed & reset to VACANT!`);
-            } catch (err) {
-                showToast('Error killing stack: ' + err.message, 'error');
-            }
         };
 
         // ---------- BULK EXCEL UPLOAD (DAILY RECEIPT & ISSUE) ----------
@@ -1715,11 +2069,11 @@
         window.downloadDailyExcelTemplate = () => {
             const isRec = state.dailySubTab === 'RECEIPT';
             const rows = isRec ? [
-                { Date: todayStr(), 'Stack No.': '1A01', 'Receipt Type': 'MOVEMENT', 'Movement Mode': 'By Rake', 'From Depot': 'FSD Lucknow', 'RR/Challan No.': 'RR-101', Agency: '', 'Mandi/Rice Mill': '', 'Lot No.': '', Commodity: 'Rice (Raw)', 'Vehicle/Truck No.': 'UP70AB1234', Bags: 200, 'Weight (Qtls)': 100.00000, 'Moisture %': 13.2 },
-                { Date: todayStr(), 'Stack No.': '1A02', 'Receipt Type': 'PROCUREMENT', 'Movement Mode': '', 'From Depot': '', 'RR/Challan No.': '', Agency: 'State Agency', 'Mandi/Rice Mill': 'Karchhana Mill', 'Lot No.': 'LOT-12', Commodity: 'Wheat', 'Vehicle/Truck No.': 'UP70CD5678', Bags: 150, 'Weight (Qtls)': 75.00000, 'Moisture %': 12.0 }
+                { Date: todayStr(), ReceiptType: 'MOVEMENT', StackNo: '1A01', Commodity: 'Rice (CMR)', MovementMode: 'By Rake', FromDepot: 'FSD Kanpur', Agency: '', MandiRiceMill: '', RefOrLotNo: 'RR-1001', VehicleNo: '', Bags: 500, WeightQtls: 250.00000, Moisture: 13.5 },
+                { Date: todayStr(), ReceiptType: 'PROCUREMENT', StackNo: '1A02', Commodity: 'Wheat', MovementMode: '', FromDepot: '', Agency: 'FCI', MandiRiceMill: 'Naini Mandi', RefOrLotNo: 'LOT-22', VehicleNo: 'UP70AB1234', Bags: 300, WeightQtls: 150.00000, Moisture: 12.8 }
             ] : [
-                { Date: todayStr(), 'Stack No.': '1A01', 'Issue Type': 'TRANSFER_OUT', 'Movement Mode': 'By Road', 'RR/Challan No.': 'CH-201', 'To Depot': 'FSD Kanpur', 'Release Order No.': '', 'Vehicle No.': 'UP70EF1111', Bags: 100, 'Weight (Qtls)': 50.00000, 'Moisture %': 13.0 },
-                { Date: todayStr(), 'Stack No.': '1A01', 'Issue Type': 'SCHEME_ISSUE', 'Movement Mode': '', 'RR/Challan No.': '', 'To Depot': '', 'Release Order No.': 'RO-2026-001', 'Vehicle No.': 'UP70GH2222', Bags: 100, 'Weight (Qtls)': 49.80000, 'Moisture %': '' }
+                { Date: todayStr(), IssueType: 'TRANSFER_OUT', StackNo: '1A01', MovementMode: 'By Road', ToDepot: 'FSD Lucknow', ReleaseOrderNo: '', RefNo: 'CH-501', VehicleNo: 'UP70XY9999', Bags: 200, WeightQtls: 100.00000, Moisture: 13.2 },
+                { Date: todayStr(), IssueType: 'SCHEME_ISSUE', StackNo: '1A01', MovementMode: '', ToDepot: '', ReleaseOrderNo: 'RO/2026/001', RefNo: '', VehicleNo: 'UP70CD4444', Bags: 150, WeightQtls: 75.00000, Moisture: '' }
             ];
             const ws = XLSX.utils.json_to_sheet(rows);
             const wb = XLSX.utils.book_new();
@@ -1731,104 +2085,91 @@
             if (!val) return todayStr();
             if (typeof val === 'number') {
                 const d = new Date(Math.round((val - 25569) * 86400 * 1000));
-                return d.toISOString().slice(0, 10);
+                return isNaN(d) ? todayStr() : d.toISOString().split('T')[0];
             }
             const s = String(val).trim();
             if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-            const d = new Date(s);
-            return isNaN(d.getTime()) ? todayStr() : d.toISOString().slice(0, 10);
+            const parsed = new Date(s);
+            return isNaN(parsed) ? todayStr() : parsed.toISOString().split('T')[0];
         }
 
         window.handleDailyExcelFile = (e) => {
             const file = e.target.files[0];
             if (!file) return;
+            const isRec = state.dailySubTab === 'RECEIPT';
             const reader = new FileReader();
             reader.onload = (ev) => {
-                const wb = XLSX.read(ev.target.result, { type: 'array' });
-                const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
-                const isRec = state.dailySubTab === 'RECEIPT';
-                const positions = computeStackPositions();
+                try {
+                    const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+                    const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+                    const positions = computeStackPositions();
 
-                state.dailyParsedRows = raw.map(r => {
-                    const get = (...keys) => {
-                        for (const k of Object.keys(r)) {
-                            const nk = k.toLowerCase().replace(/[^a-z0-9]/g, '');
-                            if (keys.some(t => nk.includes(t))) return r[k];
+                    state.dailyParsedRows = raw.map((r, i) => {
+                        const date = parseExcelDate(r.Date || r['Transaction Date']);
+                        const stackNo = String(r.StackNo || r['Stack No.'] || r['Stack No'] || '').trim();
+                        const st = positions.find(p => p.stackNo.toLowerCase() === stackNo.toLowerCase());
+                        const bags = int(r.Bags);
+                        const weightQtls = num(r.WeightQtls || r.Weight || r['Weight (Qtls)']);
+                        const moisture = r.Moisture !== '' && r.Moisture != null ? num(r.Moisture) : '';
+                        const errors = [];
+                        if (!st) errors.push(`Stack "${stackNo}" not found`);
+                        if (bags <= 0) errors.push('Bags <= 0');
+                        if (weightQtls <= 0) errors.push('Weight <= 0');
+
+                        if (isRec) {
+                            const recType = String(r.ReceiptType || 'MOVEMENT').toUpperCase().includes('PROC') ? 'PROCUREMENT' : 'MOVEMENT';
+                            const commName = String(r.Commodity || '').trim();
+                            const comm = state.commodities.find(c => c.name.toLowerCase() === commName.toLowerCase() || `${c.name} (${c.variety})`.toLowerCase() === commName.toLowerCase());
+                            if (!comm) errors.push(`Commodity "${commName}" not found`);
+                            const warn = st && st.maxBags > 0 && (st.currentBags + bags > st.maxBags) ? 'Capacity Exceeded (Allowed)' : '';
+                            return {
+                                rowNum: i + 2, valid: !errors.length, errors, warn,
+                                payload: {
+                                    type: 'RECEIPT', receiptType: recType, head: recType === 'MOVEMENT' ? 'Transfer In' : 'Procurement',
+                                    date, stackId: st?.id || '', stackNo, commodityId: comm?.id || '', commodityName: commName,
+                                    movementMode: r.MovementMode || 'By Rake', fromDepot: String(r.FromDepot || '').trim(),
+                                    agency: String(r.Agency || '').trim(), mandi: String(r.MandiRiceMill || '').trim(),
+                                    refNo: String(r.RefOrLotNo || r.RefNo || '').trim(), vehicleNo: String(r.VehicleNo || '').trim(),
+                                    bags, weightQtls, moisture, createdBy: state.user?.email || ADMIN_EMAIL
+                                }
+                            };
+                        } else {
+                            const issType = String(r.IssueType || 'TRANSFER_OUT').toUpperCase().includes('SCHEME') ? 'SCHEME_ISSUE' : 'TRANSFER_OUT';
+                            const roNo = String(r.ReleaseOrderNo || '').trim();
+                            const ro = issType === 'SCHEME_ISSUE' ? state.release_orders.find(x => x.roNo.toLowerCase() === roNo.toLowerCase()) : null;
+                            if (issType === 'SCHEME_ISSUE' && !ro) errors.push(`RO "${roNo}" not found`);
+                            const warn = st && bags > st.currentBags ? `Exceeds Bal (${st.currentBags})` : '';
+                            return {
+                                rowNum: i + 2, valid: !errors.length, errors, warn,
+                                payload: {
+                                    type: 'ISSUE', issueType: issType, head: issType === 'TRANSFER_OUT' ? 'Transfer Out' : 'Issue in Schemes',
+                                    date, stackId: st?.id || '', stackNo, commodityId: st?.commodityId || '',
+                                    movementMode: r.MovementMode || 'By Road', toDepot: String(r.ToDepot || '').trim(),
+                                    roId: ro?.id || '', party: ro?.party || '', scheme: ro?.scheme || '',
+                                    refNo: issType === 'SCHEME_ISSUE' ? (ro?.roNo || roNo) : String(r.RefNo || '').trim(),
+                                    vehicleNo: String(r.VehicleNo || '').trim(),
+                                    bags, weightQtls, moisture, createdBy: state.user?.email || ADMIN_EMAIL
+                                }
+                            };
                         }
-                        return '';
-                    };
-                    const stackNo = String(get('stack')).trim();
-                    const pos = positions.find(p => p.stackNo.toLowerCase() === stackNo.toLowerCase());
-                    const bags = parseInt(get('bag'), 10) || 0;
-                    const weightQtls = parseFloat(get('weight', 'qty', 'qtl')) || 0;
-                    const date = parseExcelDate(get('date'));
-                    const moistRaw = String(get('moist')).trim();
-                    const moisture = moistRaw !== '' ? parseFloat(moistRaw) : null;
-                    const vehicleNo = String(get('vehicle', 'truck')).trim();
+                    });
 
-                    let errors = [];
-                    if (!pos) errors.push('Stack not found');
-                    if (bags <= 0 || weightQtls <= 0) errors.push('Invalid Bags/Weight');
-
-                    if (isRec) {
-                        const rTypeRaw = String(get('receipttype', 'type')).toUpperCase();
-                        const receiptType = rTypeRaw.includes('PROC') ? 'PROCUREMENT' : 'MOVEMENT';
-                        const commName = String(get('commodity')).trim();
-                        const comm = state.commodities.find(c => c.name.toLowerCase() === commName.toLowerCase());
-                        if (!comm) errors.push('Commodity not in Master');
-                        return {
-                            valid: errors.length === 0,
-                            statusText: errors.length ? errors.join(', ') : (pos && pos.maxBags > 0 && pos.currentBags + bags > pos.maxBags ? 'OK (Capacity Exceeded)' : 'Valid'),
-                            payload: {
-                                date, type: 'RECEIPT', receiptType,
-                                stackId: pos?.id || '', stackNo,
-                                commodityId: comm?.id || '', commodityName: commName,
-                                movementMode: String(get('mode')).trim() || 'By Road',
-                                fromDepot: String(get('fromdepot', 'depot')).trim(),
-                                refNo: String(get('rr', 'challan')).trim(),
-                                agency: String(get('agency')).trim(),
-                                mandi: String(get('mandi', 'mill')).trim(),
-                                lotNo: String(get('lot')).trim(),
-                                vehicleNo, bags, weightQtls, moisture
-                            }
-                        };
-                    } else {
-                        const iTypeRaw = String(get('issuetype', 'type')).toUpperCase();
-                        const issueType = iTypeRaw.includes('SCHEME') ? 'SCHEME_ISSUE' : 'TRANSFER_OUT';
-                        const roNo = String(get('releaseorder', 'rono')).trim();
-                        const ro = state.release_orders.find(x => x.roNo.toLowerCase() === roNo.toLowerCase());
-                        if (issueType === 'SCHEME_ISSUE' && !ro) errors.push('RO not in Master');
-                        if (pos && bags > pos.currentBags) errors.push('Exceeds Balance Bags');
-                        return {
-                            valid: errors.length === 0,
-                            statusText: errors.length ? errors.join(', ') : 'Valid',
-                            payload: {
-                                date, type: 'ISSUE', issueType,
-                                stackId: pos?.id || '', stackNo,
-                                commodityId: pos?.commodityId || '',
-                                movementMode: String(get('mode')).trim() || 'By Road',
-                                refNo: String(get('rr', 'challan')).trim(),
-                                toDepot: String(get('todepot', 'depot')).trim(),
-                                roId: ro?.id || '', roNo: ro?.roNo || roNo,
-                                party: ro?.party || '', scheme: ro?.scheme || '',
-                                vehicleNo, bags, weightQtls, moisture
-                            }
-                        };
-                    }
-                });
-
-                $('daily-excel-thead').innerHTML = `<tr><th class="px-3 py-2">Date</th><th class="px-3 py-2">Stack</th><th class="px-3 py-2">Type</th><th class="px-3 py-2 text-right">Bags</th><th class="px-3 py-2 text-right">Weight (Qtls)</th><th class="px-3 py-2">Validation</th></tr>`;
-                $('daily-excel-tbody').innerHTML = state.dailyParsedRows.map(x => `
-                    <tr>
-                        <td class="px-3 py-2">${x.payload.date}</td>
-                        <td class="px-3 py-2 font-bold">${x.payload.stackNo}</td>
-                        <td class="px-3 py-2">${x.payload.receiptType || x.payload.issueType}</td>
-                        <td class="px-3 py-2 text-right">${formatNum(x.payload.bags)}</td>
-                        <td class="px-3 py-2 text-right">${formatQtls(x.payload.weightQtls)}</td>
-                        <td class="px-3 py-2 font-semibold ${x.valid ? 'text-emerald-600' : 'text-rose-600'}">${x.statusText}</td>
-                    </tr>`).join('');
-                $('daily-excel-preview-wrap').classList.remove('hidden');
-                $('daily-excel-post-btn').disabled = !state.dailyParsedRows.some(x => x.valid);
+                    $('daily-excel-thead').innerHTML = `<tr><th class="px-3 py-2">Row</th><th class="px-3 py-2">Date</th><th class="px-3 py-2">Head</th><th class="px-3 py-2">Stack</th><th class="px-3 py-2 text-right">Bags</th><th class="px-3 py-2 text-right">Weight (Qtls)</th><th class="px-3 py-2">Status</th></tr>`;
+                    $('daily-excel-tbody').innerHTML = state.dailyParsedRows.map(x => `
+                        <tr class="${x.valid ? '' : 'bg-rose-50'}">
+                            <td class="px-3 py-2">${x.rowNum}</td>
+                            <td class="px-3 py-2">${x.payload.date}</td>
+                            <td class="px-3 py-2">${x.payload.head}</td>
+                            <td class="px-3 py-2 font-bold">${x.payload.stackNo}</td>
+                            <td class="px-3 py-2 text-right">${fmtInt(x.payload.bags)}</td>
+                            <td class="px-3 py-2 text-right font-mono">${fmtQtls(x.payload.weightQtls)}</td>
+                            <td class="px-3 py-2">${x.valid ? `<span class="text-emerald-700 font-bold">Valid</span>${x.warn ? ` <span class="text-amber-700">(${x.warn})</span>` : ''}` : `<span class="text-rose-700 font-bold">${x.errors.join(', ')}</span>`}</td>
+                        </tr>`).join('');
+                    $('daily-excel-preview-wrap').classList.remove('hidden');
+                    $('daily-excel-post-btn').disabled = !state.dailyParsedRows.some(x => x.valid);
+                } catch (err) {
+                    showToast('Failed to parse Excel file: ' + err.message, 'error');
+                }
             };
             reader.readAsArrayBuffer(file);
         };
@@ -1836,23 +2177,24 @@
         window.confirmPostDailyExcel = async () => {
             const validRows = state.dailyParsedRows.filter(x => x.valid);
             if (!validRows.length) return;
-            for (const row of validRows) {
-                const { stackNo, commodityName, ...clean } = row.payload;
+            for (const r of validRows) {
+                const { stackNo, commodityName, ...clean } = r.payload;
                 await dbAdd('transactions', clean);
             }
-            showToast(`Posted ${validRows.length} rows successfully!`);
+            showToast(`Posted ${validRows.length} transactions from Excel.`);
             state.dailyParsedRows = [];
             $('daily-excel-preview-wrap').classList.add('hidden');
-            $('daily-excel-file').value = '';
             $('daily-excel-post-btn').disabled = true;
+            $('daily-excel-file').value = '';
         };
 
-        // ---------- EXCEL OPENING UPLOAD ----------
+        // ---------- TAB 3: EXCEL OPENING UPLOAD ----------
         window.downloadOpeningTemplate = () => {
-            const sample = [
-                { 'Godown No': 'GDN-01', 'Shed No.': 'SHED-1', 'Stack No.': '1A04', 'Commodity': 'Rice (Raw)', 'Bags': 1500, 'Weight': 750.00000, 'Date of Storage': todayStr() }
+            const rows = [
+                { 'Godown No': 'GD-01', 'Shed No.': 'SH-A', 'Stack No.': '1A01', 'Commodity': 'Rice (CMR)', 'Bags': 1200, 'Weight': 600.00000, 'Date of Storage': todayStr() },
+                { 'Godown No': 'GD-01', 'Shed No.': 'SH-A', 'Stack No.': '1A02', 'Commodity': 'Wheat', 'Bags': 1500, 'Weight': 750.00000, 'Date of Storage': todayStr() }
             ];
-            const ws = XLSX.utils.json_to_sheet(sample);
+            const ws = XLSX.utils.json_to_sheet(rows);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'OpeningStock');
             XLSX.writeFile(wb, 'Opening_Stock_Template.xlsx');
@@ -1863,179 +2205,200 @@
             if (!file) return;
             const reader = new FileReader();
             reader.onload = (ev) => {
-                const wb = XLSX.read(ev.target.result, { type: 'array' });
-                const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
-                state.openingParsedRows = raw.map(r => {
-                    const get = (...keys) => {
-                        for (const k of Object.keys(r)) {
-                            const nk = k.toLowerCase().replace(/[^a-z0-9]/g, '');
-                            if (keys.some(t => nk.includes(t))) return r[k];
-                        }
-                        return '';
-                    };
-                    const godownNo = String(get('godown')).trim();
-                    const shedNo = String(get('shed')).trim();
-                    const stackNo = String(get('stack')).trim().toUpperCase();
-                    const commodity = String(get('commodity')).trim();
-                    const bags = parseInt(get('bag'), 10) || 0;
-                    const weightQtls = parseFloat(get('weight', 'qty', 'qtl')) || 0;
-                    const date = parseExcelDate(get('date', 'storage'));
-                    const valid = Boolean(godownNo && shedNo && stackNo && commodity && bags > 0 && weightQtls > 0);
-                    return { godownNo, shedNo, stackNo, commodity, bags, weightQtls, date, valid };
-                });
-
-                const validCnt = state.openingParsedRows.filter(x => x.valid).length;
-                setText('opening-preview-summary', `Parsed ${state.openingParsedRows.length} rows (${validCnt} valid)`);
-                $('opening-preview-tbody').innerHTML = state.openingParsedRows.map(x => `
-                    <tr>
-                        <td class="px-3 py-2">${x.godownNo}</td>
-                        <td class="px-3 py-2">${x.shedNo}</td>
-                        <td class="px-3 py-2 font-bold">${x.stackNo}</td>
-                        <td class="px-3 py-2">${x.commodity}</td>
-                        <td class="px-3 py-2 text-right">${formatNum(x.bags)}</td>
-                        <td class="px-3 py-2 text-right">${formatQtls(x.weightQtls)}</td>
-                        <td class="px-3 py-2">${x.date}</td>
-                        <td class="px-3 py-2 font-bold ${x.valid ? 'text-emerald-600' : 'text-rose-600'}">${x.valid ? 'Ready' : 'Invalid'}</td>
-                    </tr>`).join('');
-                $('opening-preview-wrap').classList.remove('hidden');
+                try {
+                    const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+                    const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+                    state.openingParsedRows = raw.map(r => {
+                        const godownNo = String(r['Godown No'] || r['Godown No.'] || r.Godown || '').trim();
+                        const stackNo = String(r['Stack No.'] || r['Stack No'] || r.Stack || '').trim().toUpperCase();
+                        const shedNo = String(r['Shed No.'] || r['Shed No'] || r.Shed || '').trim() || extractShedCodeFromStackNo(stackNo);
+                        const commodity = String(r.Commodity || r['Commodity Name'] || '').trim();
+                        const bags = int(r.Bags);
+                        const weightQtls = num(r.Weight || r['Weight (Qtls)'] || r.WeightQtls);
+                        const date = parseExcelDate(r['Date of Storage'] || r.Date);
+                        const valid = !!(godownNo && shedNo && stackNo && commodity && bags > 0 && weightQtls > 0);
+                        return { godownNo, shedNo, stackNo, commodity, bags, weightQtls, date, valid };
+                    });
+                    const validCount = state.openingParsedRows.filter(x => x.valid).length;
+                    setText('opening-preview-summary', `Parsed ${state.openingParsedRows.length} rows (${validCount} valid ready to post)`);
+                    $('opening-preview-tbody').innerHTML = state.openingParsedRows.map(x => `
+                        <tr class="${x.valid ? '' : 'bg-rose-50'}">
+                            <td class="px-3 py-2">${x.godownNo}</td>
+                            <td class="px-3 py-2">${x.shedNo}</td>
+                            <td class="px-3 py-2 font-bold">${x.stackNo}</td>
+                            <td class="px-3 py-2">${x.commodity}</td>
+                            <td class="px-3 py-2 text-right">${fmtInt(x.bags)}</td>
+                            <td class="px-3 py-2 text-right font-mono">${fmtQtls(x.weightQtls)}</td>
+                            <td class="px-3 py-2">${x.date}</td>
+                            <td class="px-3 py-2 font-bold ${x.valid ? 'text-emerald-700' : 'text-rose-700'}">${x.valid ? 'Valid' : 'Missing required data'}</td>
+                        </tr>`).join('');
+                    $('opening-preview-wrap').classList.remove('hidden');
+                } catch (err) {
+                    showToast('Failed to read Opening Excel: ' + err.message, 'error');
+                }
             };
             reader.readAsArrayBuffer(file);
         };
 
         window.confirmPostOpeningExcel = async () => {
             const validRows = state.openingParsedRows.filter(x => x.valid);
-            if (!validRows.length) return;
+            if (!validRows.length) { showToast('No valid rows to post.', 'error'); return; }
 
             for (const row of validRows) {
-                // Auto-create Godown
-                let g = state.godowns.find(x => x.code.toLowerCase() === row.godownNo.toLowerCase() || x.name.toLowerCase() === row.godownNo.toLowerCase());
-                if (!g) {
-                    g = await dbAdd('godowns', { code: row.godownNo, name: row.godownNo, location: '', status: 'ACTIVE' });
-                    if (!state.demoMode) state.godowns.push(g);
+                // Ensure Godown
+                let g = state.godowns.find(x => (x.code || '').toLowerCase() === row.godownNo.toLowerCase() || (x.name || '').toLowerCase() === row.godownNo.toLowerCase());
+                let godownId = g?.id;
+                if (!godownId) {
+                    godownId = await dbAdd('godowns', { code: row.godownNo, name: row.godownNo, location: '', status: 'ACTIVE' });
+                    if (!state.demoMode) state.godowns.push({ id: godownId, code: row.godownNo, name: row.godownNo, status: 'ACTIVE' });
                 }
-                // Auto-create Shed
-                let s = state.sheds.find(x => x.godownId === g.id && (x.code.toLowerCase() === row.shedNo.toLowerCase() || x.name.toLowerCase() === row.shedNo.toLowerCase()));
-                if (!s) {
-                    s = await dbAdd('sheds', { godownId: g.id, code: row.shedNo, name: row.shedNo, status: 'ACTIVE' });
-                    if (!state.demoMode) state.sheds.push(s);
+
+                // Ensure Shed
+                let sh = state.sheds.find(x => x.godownId === godownId && ((x.code || '').toLowerCase() === row.shedNo.toLowerCase() || (x.name || '').toLowerCase() === row.shedNo.toLowerCase()));
+                let shedId = sh?.id;
+                if (!shedId) {
+                    shedId = await dbAdd('sheds', { godownId, code: row.shedNo, name: row.shedNo, status: 'ACTIVE' });
+                    if (!state.demoMode) state.sheds.push({ id: shedId, godownId, code: row.shedNo, name: row.shedNo, status: 'ACTIVE' });
                 }
-                // Auto-create Stack
-                let st = state.stacks.find(x => x.stackNo.toLowerCase() === row.stackNo.toLowerCase());
-                if (!st) {
-                    st = await dbAdd('stacks', { godownId: g.id, shedId: s.id, stackNo: row.stackNo, maxBags: 3000, capacityKgPerBag: 50, capacityMT: 150 });
-                    if (!state.demoMode) state.stacks.push(st);
+
+                // Ensure Commodity
+                let c = state.commodities.find(x => (x.name || '').toLowerCase() === row.commodity.toLowerCase());
+                let commodityId = c?.id;
+                if (!commodityId) {
+                    commodityId = await dbAdd('commodities', { code: row.commodity.slice(0, 6).toUpperCase(), name: row.commodity, variety: '' });
+                    if (!state.demoMode) state.commodities.push({ id: commodityId, name: row.commodity });
                 }
-                // Auto-create Commodity
-                let c = state.commodities.find(x => x.name.toLowerCase() === row.commodity.toLowerCase());
-                if (!c) {
-                    c = await dbAdd('commodities', { name: row.commodity, variety: '' });
-                    if (!state.demoMode) state.commodities.push(c);
+
+                // Ensure Stack
+                let st = state.stacks.find(x => (x.stackNo || '').toLowerCase() === row.stackNo.toLowerCase());
+                let stackId = st?.id;
+                if (!stackId) {
+                    const maxBags = Math.max(3000, row.bags);
+                    stackId = await dbAdd('stacks', { godownId, shedId, stackNo: row.stackNo, maxBags, capacityKgPerBag: 50, capacityMT: (maxBags * 50) / 1000, status: 'ACTIVE' });
+                    if (!state.demoMode) state.stacks.push({ id: stackId, godownId, shedId, stackNo: row.stackNo, maxBags, capacityKgPerBag: 50, capacityMT: (maxBags * 50) / 1000, status: 'ACTIVE' });
                 }
+
                 await dbAdd('opening_balances', {
-                    date: row.date, stackId: st.id, commodityId: c.id, bags: row.bags, weightQtls: row.weightQtls
+                    stackId,
+                    commodityId,
+                    date: row.date,
+                    bags: row.bags,
+                    weightQtls: row.weightQtls,
+                    createdBy: state.user?.email || ADMIN_EMAIL
                 });
             }
 
-            showToast(`Posted ${validRows.length} Opening Stock rows!`);
             state.openingParsedRows = [];
             $('opening-preview-wrap').classList.add('hidden');
             $('opening-excel-input').value = '';
+            showToast(`Posted ${validRows.length} opening stock records successfully.`);
         };
 
         function renderOBTable() {
-            const stMap = Object.fromEntries(state.stacks.map(s => [s.id, s]));
-            const gMap = Object.fromEntries(state.godowns.map(g => [g.id, g]));
-            const shMap = Object.fromEntries(state.sheds.map(s => [s.id, s]));
-            const cMap = Object.fromEntries(state.commodities.map(c => [c.id, c]));
-
+            const tbody = $('ob-tbody');
+            if (!tbody) return;
             setText('ob-count', `${state.opening_balances.length} records`);
-            $('ob-tbody').innerHTML = state.opening_balances.length ? state.opening_balances.map(o => {
-                const st = stMap[o.stackId];
-                const g = st ? gMap[st.godownId] : null;
-                const sh = st ? shMap[st.shedId] : null;
-                const cm = cMap[o.commodityId];
+            tbody.innerHTML = state.opening_balances.length ? state.opening_balances.map(o => {
+                const st = getStackObj(o.stackId);
                 return `
                 <tr class="hover:bg-slate-50">
-                    <td class="px-4 py-2.5">${o.date}</td>
-                    <td class="px-4 py-2.5">${g ? g.name : '-'} / ${sh ? sh.name : '-'}</td>
-                    <td class="px-4 py-2.5 font-bold">${st ? st.stackNo : '-'}</td>
-                    <td class="px-4 py-2.5">${cm ? cm.name : '-'}</td>
-                    <td class="px-4 py-2.5 text-right font-semibold">${formatNum(o.bags)}</td>
-                    <td class="px-4 py-2.5 text-right font-semibold text-indigo-700">${formatQtls(o.weightQtls)}</td>
+                    <td class="px-4 py-2.5">${o.date || '-'}</td>
+                    <td class="px-4 py-2.5 text-slate-600">${st ? `${getGodownName(st.godownId)} / ${getShedName(st.shedId)}` : '-'}</td>
+                    <td class="px-4 py-2.5 font-bold">${st?.stackNo || '-'}</td>
+                    <td class="px-4 py-2.5">${getCommodityName(o.commodityId)}</td>
+                    <td class="px-4 py-2.5 text-right font-bold">${fmtInt(o.bags)}</td>
+                    <td class="px-4 py-2.5 text-right font-mono">${fmtQtls(o.weightQtls)}</td>
                     <td class="px-4 py-2.5 text-center">
-                        <button onclick="deleteOB('${o.id}')" class="text-rose-600 hover:underline text-[11px] font-semibold">Delete</button>
+                        <button onclick="deleteOB('${o.id}')" class="text-rose-600 hover:underline font-semibold">Delete</button>
                     </td>
                 </tr>`;
             }).join('') : `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">No opening stock uploaded yet.</td></tr>`;
         }
 
         window.deleteOB = (id) => {
-            openConfirm('Delete Opening Entry', 'Remove this opening stock record?', async () => {
+            openConfirm('Delete Opening Record', 'Delete this opening stock record?', async () => {
                 await dbDelete('opening_balances', id);
-                showToast('Opening entry deleted.');
+                showToast('Opening record deleted.');
             });
         };
 
-        // ---------- MASTER DATA ----------
+        // ---------- TAB 4: MASTER DATA ----------
         window.switchMasterSubTab = (sub) => {
             state.masterSubTab = sub;
             document.querySelectorAll('.mnav-btn').forEach(b => {
                 const active = b.dataset.mnav === sub;
-                b.className = `mnav-btn px-3.5 py-2 rounded-xl text-xs font-bold transition ${active ? 'bg-indigo-600 text-white shadow' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}`;
+                b.className = `mnav-btn px-3.5 py-2 rounded-xl text-xs font-bold transition ${
+                    active ? 'bg-indigo-600 text-white shadow' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                }`;
             });
             resetMasterForm();
+            renderMasterFormFields();
             renderMasterTable();
         };
 
         window.resetMasterForm = () => {
             $('master-edit-id').value = '';
-            const sub = state.masterSubTab;
-            const titles = { godowns: 'Godown Master', sheds: 'Shed Master', stacks: 'Stack Master', commodities: 'Commodity Master', release_orders: 'Release Order (RO) Master' };
-            setText('master-form-title', `Add / Edit ${titles[sub]}`);
-
-            let html = '';
-            if (sub === 'godowns') {
-                html = `
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Godown Code *</label><input id="mf-code" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Godown Name *</label><input id="mf-name" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Location</label><input id="mf-location" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Status</label><select id="mf-status" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"><option value="ACTIVE">ACTIVE</option><option value="INACTIVE">INACTIVE</option></select></div>`;
-            } else if (sub === 'sheds') {
-                html = `
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Godown *</label><select id="mf-godownId" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">${state.godowns.map(g => `<option value="${g.id}">${g.name} (${g.code})</option>`).join('')}</select></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Shed Code *</label><input id="mf-code" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Shed Name *</label><input id="mf-name" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Status</label><select id="mf-status" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"><option value="ACTIVE">ACTIVE</option><option value="INACTIVE">INACTIVE</option></select></div>`;
-            } else if (sub === 'stacks') {
-                html = `
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Godown *</label><select id="mf-godownId" required onchange="filterMasterSheds()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">${state.godowns.map(g => `<option value="${g.id}">${g.name}</option>`).join('')}</select></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Shed *</label><select id="mf-shedId" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Stack No. *</label><input id="mf-stackNo" required placeholder="e.g. 1A01" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Max Bags *</label><input id="mf-maxBags" type="number" value="3000" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
-                        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Kg/Bag *</label><input id="mf-kgBag" type="number" step="0.1" value="50" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
-                    </div>`;
-            } else if (sub === 'commodities') {
-                html = `
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Commodity Name *</label><input id="mf-name" required placeholder="e.g. Rice (Raw)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Variety / Grade</label><input id="mf-variety" placeholder="e.g. Grade A / FAQ" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>`;
-            } else if (sub === 'release_orders') {
-                html = `
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Release Order No. *</label><input id="mf-roNo" required placeholder="RO-2026-002" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Party Name *</label><input id="mf-party" required placeholder="Party / Agency" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Scheme *</label><input id="mf-scheme" required placeholder="e.g. NFSA / TPDS / OMSS" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Commodity</label><select id="mf-commodityId" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">${state.commodities.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}</select></div>`;
-            }
-            $('master-form-fields').innerHTML = html;
-            if (sub === 'stacks') filterMasterSheds();
+            renderMasterFormFields();
         };
 
-        window.filterMasterSheds = () => {
-            const gid = $('mf-godownId')?.value;
-            const el = $('mf-shedId');
-            if (!el) return;
-            const list = state.sheds.filter(s => s.godownId === gid);
-            el.innerHTML = list.map(s => `<option value="${s.id}">${s.name} (${s.code})</option>`).join('');
+        function renderMasterFormFields(rec = null) {
+            const sub = state.masterSubTab;
+            const titles = { godowns: 'Godown', sheds: 'Shed', stacks: 'Stack', commodities: 'Commodity', release_orders: 'Release Order (RO)' };
+            setText('master-form-title', `${rec ? 'Edit' : 'Add'} ${titles[sub]}`);
+            const box = $('master-form-fields');
+
+            if (sub === 'godowns') {
+                box.innerHTML = `
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Godown Code *</label><input id="mf-code" required value="${rec?.code || ''}" placeholder="e.g. GD-01" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Godown Name *</label><input id="mf-name" required value="${rec?.name || ''}" placeholder="e.g. FSD Naini" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Location</label><input id="mf-location" value="${rec?.location || ''}" placeholder="City / Address" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Status</label><select id="mf-status" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"><option ${rec?.status !== 'INACTIVE' ? 'selected' : ''}>ACTIVE</option><option ${rec?.status === 'INACTIVE' ? 'selected' : ''}>INACTIVE</option></select></div>`;
+            } else if (sub === 'sheds') {
+                box.innerHTML = `
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Godown *</label><select id="mf-godownId" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">${state.godowns.map(g => `<option value="${g.id}" ${rec?.godownId === g.id ? 'selected' : ''}>${g.name || g.code}</option>`).join('')}</select></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Shed Code *</label><input id="mf-code" required value="${rec?.code || ''}" placeholder="e.g. SH-A" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Shed Name *</label><input id="mf-name" required value="${rec?.name || ''}" placeholder="e.g. Shed A" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Status</label><select id="mf-status" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"><option ${rec?.status !== 'INACTIVE' ? 'selected' : ''}>ACTIVE</option><option ${rec?.status === 'INACTIVE' ? 'selected' : ''}>INACTIVE</option></select></div>`;
+            } else if (sub === 'stacks') {
+                box.innerHTML = `
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Godown *</label><select id="mf-godownId" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">${state.godowns.map(g => `<option value="${g.id}" ${rec?.godownId === g.id ? 'selected' : ''}>${g.name || g.code}</option>`).join('')}</select></div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block text-xs font-semibold text-slate-600">Stack No. *</label>
+                            <span id="mf-shed-hint" class="text-[11px] font-bold text-indigo-600"></span>
+                        </div>
+                        <input id="mf-stackNo" required oninput="autoSelectMasterShed()" value="${rec?.stackNo || ''}" placeholder="e.g. 1A05 or 11A12" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Shed (Auto-fetched from Stack No.)</label><select id="mf-shedId" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"><option value="">-- Auto-create from Stack No. --</option>${state.sheds.map(s => `<option value="${s.id}" ${rec?.shedId === s.id ? 'selected' : ''}>${s.name || s.code} (${getGodownName(s.godownId)})</option>`).join('')}</select></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Max Bags *</label><input id="mf-maxBags" type="number" min="1" required value="${rec?.maxBags || 3000}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Cap. Kg / Bag *</label><input id="mf-kgPerBag" type="number" step="0.1" min="1" required value="${rec?.capacityKgPerBag || 50}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>`;
+                setTimeout(() => autoSelectMasterShed(), 0);
+            } else if (sub === 'commodities') {
+                box.innerHTML = `
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Code *</label><input id="mf-code" required value="${rec?.code || ''}" placeholder="e.g. RICE" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Commodity Name *</label><input id="mf-name" required value="${rec?.name || ''}" placeholder="e.g. Rice (CMR)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Variety / Grade</label><input id="mf-variety" value="${rec?.variety || ''}" placeholder="e.g. Grade A / FAQ" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>`;
+            } else if (sub === 'release_orders') {
+                box.innerHTML = `
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Release Order No. *</label><input id="mf-roNo" required value="${rec?.roNo || ''}" placeholder="e.g. RO/2026/001" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Party / Agency *</label><input id="mf-party" required value="${rec?.party || ''}" placeholder="e.g. District Food Officer" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Scheme *</label><input id="mf-scheme" required value="${rec?.scheme || ''}" placeholder="e.g. NFSA / TPDS / OMSS" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Commodity</label><select id="mf-commodityId" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"><option value="">-- Any --</option>${state.commodities.map(c => `<option value="${c.id}" ${rec?.commodityId === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}</select></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">RO Qty (Qtls)</label><input id="mf-qtyQtls" type="number" step="0.00001" value="${rec?.qtyQtls || ''}" placeholder="e.g. 1000" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>`;
+            }
+        }
+
+        window.autoSelectMasterShed = () => {
+            const stackInput = $('mf-stackNo');
+            if (!stackInput) return;
+            const shedCode = extractShedCodeFromStackNo(stackInput.value);
+            setText('mf-shed-hint', shedCode ? `Auto Shed: ${shedCode}` : '');
+            if (!shedCode) return;
+            const match = findShedByCode(shedCode);
+            if (match) {
+                if ($('mf-godownId')) $('mf-godownId').value = match.godownId;
+                if ($('mf-shedId')) $('mf-shedId').value = match.id;
+            }
         };
 
         window.saveMasterRecord = async (e) => {
@@ -2048,215 +2411,223 @@
             } else if (sub === 'sheds') {
                 payload = { godownId: $('mf-godownId').value, code: $('mf-code').value.trim(), name: $('mf-name').value.trim(), status: $('mf-status').value };
             } else if (sub === 'stacks') {
-                const maxBags = parseInt($('mf-maxBags').value, 10) || 3000;
-                const capacityKgPerBag = parseFloat($('mf-kgBag').value) || 50;
-                payload = { godownId: $('mf-godownId').value, shedId: $('mf-shedId').value, stackNo: $('mf-stackNo').value.trim().toUpperCase(), maxBags, capacityKgPerBag, capacityMT: (maxBags * capacityKgPerBag) / 1000 };
+                const godownId = $('mf-godownId').value;
+                const stackNo = $('mf-stackNo').value.trim().toUpperCase();
+                let shedId = $('mf-shedId').value;
+                if (!shedId) {
+                    const shedCode = extractShedCodeFromStackNo(stackNo);
+                    if (!shedCode) {
+                        showToast('Please select a Shed or use a valid Stack No. (e.g. 1A05, 11A12).', 'error');
+                        return;
+                    }
+                    const existingShed = findShedByCode(shedCode, godownId);
+                    if (existingShed) {
+                        shedId = existingShed.id;
+                    } else {
+                        shedId = await dbAdd('sheds', { godownId, code: shedCode, name: shedCode, status: 'ACTIVE' });
+                        if (!state.demoMode) state.sheds.push({ id: shedId, godownId, code: shedCode, name: shedCode, status: 'ACTIVE' });
+                    }
+                }
+                const maxBags = int($('mf-maxBags').value);
+                const kgPerBag = num($('mf-kgPerBag').value) || 50;
+                payload = { godownId, shedId, stackNo, maxBags, capacityKgPerBag: kgPerBag, capacityMT: (maxBags * kgPerBag) / 1000, status: 'ACTIVE' };
             } else if (sub === 'commodities') {
-                payload = { name: $('mf-name').value.trim(), variety: $('mf-variety').value.trim() };
+                payload = { code: $('mf-code').value.trim(), name: $('mf-name').value.trim(), variety: $('mf-variety').value.trim() };
             } else if (sub === 'release_orders') {
-                payload = { roNo: $('mf-roNo').value.trim(), party: $('mf-party').value.trim(), scheme: $('mf-scheme').value.trim(), commodityId: $('mf-commodityId').value };
+                payload = { roNo: $('mf-roNo').value.trim(), party: $('mf-party').value.trim(), scheme: $('mf-scheme').value.trim(), commodityId: $('mf-commodityId').value, qtyQtls: num($('mf-qtyQtls').value) };
             }
 
-            try {
-                if (editId) await dbUpdate(sub, editId, payload);
-                else await dbAdd(sub, payload);
-                showToast('Master record saved!');
-                resetMasterForm();
-            } catch (err) {
-                showToast('Error saving master: ' + err.message, 'error');
+            if (editId) {
+                await dbUpdate(sub, editId, payload);
+                showToast('Master record updated.');
+            } else {
+                await dbAdd(sub, payload);
+                showToast('Master record saved.');
             }
+            resetMasterForm();
         };
 
         function renderMasterTable() {
             const sub = state.masterSubTab;
-            const gMap = Object.fromEntries(state.godowns.map(g => [g.id, g]));
-            const sMap = Object.fromEntries(state.sheds.map(s => [s.id, s]));
-            const cMap = Object.fromEntries(state.commodities.map(c => [c.id, c]));
+            const rows = state[sub] || [];
+            const thead = $('master-thead');
+            const tbody = $('master-tbody');
+            if (!thead || !tbody) return;
 
-            let headers = [], rows = [];
             if (sub === 'godowns') {
-                headers = ['Code', 'Name', 'Location', 'Status', 'Action'];
-                rows = state.godowns.map(g => [g.code, g.name, g.location || '-', g.status, `<button onclick="deleteMaster('${sub}','${g.id}')" class="text-rose-600 font-semibold">Delete</button>`]);
+                thead.innerHTML = `<tr><th class="px-4 py-3">Code</th><th class="px-4 py-3">Name</th><th class="px-4 py-3">Location</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-center">Action</th></tr>`;
+                tbody.innerHTML = rows.map(r => `<tr class="hover:bg-slate-50"><td class="px-4 py-2.5 font-bold">${r.code}</td><td class="px-4 py-2.5">${r.name}</td><td class="px-4 py-2.5">${r.location || '-'}</td><td class="px-4 py-2.5">${r.status || 'ACTIVE'}</td><td class="px-4 py-2.5 text-center space-x-2"><button onclick="editMaster('${r.id}')" class="text-indigo-600 font-semibold">Edit</button><button onclick="deleteMaster('${r.id}')" class="text-rose-600 font-semibold">Delete</button></td></tr>`).join('');
             } else if (sub === 'sheds') {
-                headers = ['Godown', 'Shed Code', 'Shed Name', 'Status', 'Action'];
-                rows = state.sheds.map(s => [gMap[s.godownId]?.name || '-', s.code, s.name, s.status, `<button onclick="deleteMaster('${sub}','${s.id}')" class="text-rose-600 font-semibold">Delete</button>`]);
+                thead.innerHTML = `<tr><th class="px-4 py-3">Godown</th><th class="px-4 py-3">Code</th><th class="px-4 py-3">Name</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-center">Action</th></tr>`;
+                tbody.innerHTML = rows.map(r => `<tr class="hover:bg-slate-50"><td class="px-4 py-2.5">${getGodownName(r.godownId)}</td><td class="px-4 py-2.5 font-bold">${r.code}</td><td class="px-4 py-2.5">${r.name}</td><td class="px-4 py-2.5">${r.status || 'ACTIVE'}</td><td class="px-4 py-2.5 text-center space-x-2"><button onclick="editMaster('${r.id}')" class="text-indigo-600 font-semibold">Edit</button><button onclick="deleteMaster('${r.id}')" class="text-rose-600 font-semibold">Delete</button></td></tr>`).join('');
             } else if (sub === 'stacks') {
-                headers = ['Stack No.', 'Godown / Shed', 'Max Bags', 'Kg/Bag', 'Capacity MT', 'Action'];
-                rows = state.stacks.map(st => [st.stackNo, `${gMap[st.godownId]?.name || '-'} / ${sMap[st.shedId]?.name || '-'}`, formatNum(st.maxBags), st.capacityKgPerBag, formatMT((st.maxBags * (st.capacityKgPerBag || 50)) / 1000), `<button onclick="deleteMaster('${sub}','${st.id}')" class="text-rose-600 font-semibold">Delete</button>`]);
+                const sortedStacks = [...rows].sort((a, b) => compareStackNo(a.stackNo, b.stackNo));
+                thead.innerHTML = `<tr><th class="px-4 py-3">Stack No.</th><th class="px-4 py-3">Godown / Shed</th><th class="px-4 py-3 text-right">Max Bags</th><th class="px-4 py-3 text-right">Kg / Bag</th><th class="px-4 py-3 text-right">Capacity MT</th><th class="px-4 py-3 text-center">Action</th></tr>`;
+                tbody.innerHTML = sortedStacks.map(r => `<tr class="hover:bg-slate-50"><td class="px-4 py-2.5 font-bold">${r.stackNo}</td><td class="px-4 py-2.5">${getGodownName(r.godownId)} / ${extractShedCodeFromStackNo(r.stackNo) || getShedName(r.shedId)}</td><td class="px-4 py-2.5 text-right">${fmtInt(r.maxBags)}</td><td class="px-4 py-2.5 text-right">${num(r.capacityKgPerBag || 50)}</td><td class="px-4 py-2.5 text-right font-bold">${fmtMT((int(r.maxBags) * num(r.capacityKgPerBag || 50)) / 1000)}</td><td class="px-4 py-2.5 text-center space-x-2"><button onclick="editMaster('${r.id}')" class="text-indigo-600 font-semibold">Edit</button><button onclick="deleteMaster('${r.id}')" class="text-rose-600 font-semibold">Delete</button></td></tr>`).join('');
             } else if (sub === 'commodities') {
-                headers = ['Commodity Name', 'Variety / Grade', 'Action'];
-                rows = state.commodities.map(c => [c.name, c.variety || '-', `<button onclick="deleteMaster('${sub}','${c.id}')" class="text-rose-600 font-semibold">Delete</button>`]);
+                thead.innerHTML = `<tr><th class="px-4 py-3">Code</th><th class="px-4 py-3">Commodity</th><th class="px-4 py-3">Variety</th><th class="px-4 py-3 text-center">Action</th></tr>`;
+                tbody.innerHTML = rows.map(r => `<tr class="hover:bg-slate-50"><td class="px-4 py-2.5 font-bold">${r.code}</td><td class="px-4 py-2.5">${r.name}</td><td class="px-4 py-2.5">${r.variety || '-'}</td><td class="px-4 py-2.5 text-center space-x-2"><button onclick="editMaster('${r.id}')" class="text-indigo-600 font-semibold">Edit</button><button onclick="deleteMaster('${r.id}')" class="text-rose-600 font-semibold">Delete</button></td></tr>`).join('');
             } else if (sub === 'release_orders') {
-                headers = ['RO No.', 'Party', 'Scheme', 'Commodity', 'Action'];
-                rows = state.release_orders.map(r => [r.roNo, r.party, r.scheme || '-', cMap[r.commodityId]?.name || '-', `<button onclick="deleteMaster('${sub}','${r.id}')" class="text-rose-600 font-semibold">Delete</button>`]);
+                thead.innerHTML = `<tr><th class="px-4 py-3">RO No.</th><th class="px-4 py-3">Party / Agency</th><th class="px-4 py-3">Scheme</th><th class="px-4 py-3">Commodity</th><th class="px-4 py-3 text-right">Qty (Qtls)</th><th class="px-4 py-3 text-center">Action</th></tr>`;
+                tbody.innerHTML = rows.map(r => `<tr class="hover:bg-slate-50"><td class="px-4 py-2.5 font-bold">${r.roNo}</td><td class="px-4 py-2.5">${r.party}</td><td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-bold text-[10px]">${r.scheme || '-'}</span></td><td class="px-4 py-2.5">${getCommodityName(r.commodityId)}</td><td class="px-4 py-2.5 text-right font-mono">${fmtQtls(r.qtyQtls)}</td><td class="px-4 py-2.5 text-center space-x-2"><button onclick="editMaster('${r.id}')" class="text-indigo-600 font-semibold">Edit</button><button onclick="deleteMaster('${r.id}')" class="text-rose-600 font-semibold">Delete</button></td></tr>`).join('');
             }
-
-            $('master-thead').innerHTML = `<tr>${headers.map(h => `<th class="px-4 py-3">${h}</th>`).join('')}</tr>`;
-            $('master-tbody').innerHTML = rows.length
-                ? rows.map(r => `<tr class="hover:bg-slate-50">${r.map(c => `<td class="px-4 py-2.5">${c}</td>`).join('')}</tr>`).join('')
-                : `<tr><td colspan="${headers.length}" class="px-4 py-6 text-center text-slate-400">No records yet.</td></tr>`;
+            if (!rows.length) tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">No records yet.</td></tr>`;
         }
 
-        window.deleteMaster = (col, id) => {
-            openConfirm('Delete Master Record', 'Are you sure you want to delete this master record?', async () => {
-                await dbDelete(col, id);
+        window.editMaster = (id) => {
+            const rec = state[state.masterSubTab].find(r => r.id === id);
+            if (!rec) return;
+            $('master-edit-id').value = id;
+            renderMasterFormFields(rec);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        window.deleteMaster = (id) => {
+            openConfirm('Delete Master Record', 'Delete this master record?', async () => {
+                await dbDelete(state.masterSubTab, id);
                 showToast('Master record deleted.');
             });
         };
 
-        // ---------- REPORTS & REGISTERS ----------
+        // ---------- TAB 5: REPORTS & REGISTERS ----------
         window.renderReport = () => {
-            const rep = $('report-selector').value;
+            const type = $('report-selector').value;
             const from = $('rep-from').value;
             const to = $('rep-to').value;
             const inRange = (d) => (!from || d >= from) && (!to || d <= to);
+            const positions = computeStackPositions();
 
-            const list = computeStackPositions();
-            const sMap = Object.fromEntries(state.stacks.map(s => [s.id, s]));
-            const cMap = Object.fromEntries(state.commodities.map(c => [c.id, c]));
+            let title = '', headers = [], rows = [], footer = [];
 
-            let title = '', subtitle = '', headers = [], rows = [], footer = [];
-
-            if (rep === 'current_stack') {
+            if (type === 'current_stack') {
                 title = 'Current Stack Position';
-                subtitle = `As on ${todayStr()}`;
-                headers = ['Stack No.', 'Godown / Shed', 'Commodity', 'Max Bags', 'Current Bags', 'Capacity MT', 'Condition', 'Current Wt (Qtls)', 'AMCR', 'AMCI', 'Status'];
-                let tb = 0, tq = 0, tc = 0;
-                rows = list.map(p => {
-                    tb += p.currentBags; tq += p.currentWeightQtls; tc += p.capacityMT;
-                    return [p.stackNo, `${p.godownName} / ${p.shedName}`, p.commodityName || '-', formatNum(p.maxBags), formatNum(p.currentBags), formatMT(p.capacityMT), p.capacityExceeded ? 'Capacity Exceeded' : 'Normal', formatQtls(p.currentWeightQtls), p.amcr !== null ? p.amcr.toFixed(2)+'%' : '-', p.amci !== null ? p.amci.toFixed(2)+'%' : '-', p.status];
+                headers = ['Stack No.', 'Godown / Shed', 'Commodity', 'Max Bags', 'Current Bags', 'Capacity MT', 'Condition', 'Current Weight (Qtls)', 'AMCR %', 'AMCI %', 'Status', 'Last Tx'];
+                rows = positions.map(p => [
+                    p.stackNo, `${p.godownName} / ${p.shedName}`, p.commodityName, fmtInt(p.maxBags), fmtInt(p.currentBags),
+                    fmtMT(p.capacityMT), p.capacityExceeded ? 'Capacity Exceeded' : 'Normal', fmtQtls(p.currentWeightQtls),
+                    p.amcr !== null ? p.amcr.toFixed(2) : '-', p.amci !== null ? p.amci.toFixed(2) : '-', p.stackStatus,
+                    p.lastTxDate ? `${p.lastTxType} (${p.lastTxDate})` : '-'
+                ]);
+                footer = ['TOTAL', '', '', fmtInt(positions.reduce((s, p) => s + p.maxBags, 0)), fmtInt(positions.reduce((s, p) => s + p.currentBags, 0)), fmtMT(positions.reduce((s, p) => s + p.capacityMT, 0)), '', fmtQtls(positions.reduce((s, p) => s + p.currentWeightQtls, 0)), '', '', '', ''];
+            } else if (type === 'daily_receipt') {
+                title = 'Daily Statement of Receipt (Transfer In & Procurement)';
+                headers = ['Stack No.', 'Date', 'Head', 'Commodity', 'Mode / Agency', 'From Depot / Mandi', 'RR / Lot No.', 'Vehicle / Truck', 'Bags', 'Weight (Qtls)', 'Moist %'];
+                const list = state.transactions
+                    .filter(t => t.type === 'RECEIPT' && inRange(t.date))
+                    .sort((a, b) => compareStackNo(getStackObj(a.stackId)?.stackNo, getStackObj(b.stackId)?.stackNo) || (a.date || '').localeCompare(b.date || ''));
+                rows = list.map(t => [
+                    getStackObj(t.stackId)?.stackNo || '-', t.date, t.head || (t.receiptType === 'PROCUREMENT' ? 'Procurement' : 'Transfer In'),
+                    getCommodityName(t.commodityId), t.receiptType === 'PROCUREMENT' ? (t.agency || '-') : (t.movementMode || '-'),
+                    t.receiptType === 'PROCUREMENT' ? (t.mandi || '-') : (t.fromDepot || '-'), t.refNo || '-', t.vehicleNo || '-',
+                    fmtInt(t.bags), fmtQtls(t.weightQtls), t.moisture !== '' && t.moisture != null ? num(t.moisture).toFixed(2) : '-'
+                ]);
+                footer = ['TOTAL', '', '', '', '', '', '', '', fmtInt(list.reduce((s, t) => s + int(t.bags), 0)), fmtQtls(list.reduce((s, t) => s + num(t.weightQtls), 0)), ''];
+            } else if (type === 'daily_issue') {
+                title = 'Daily Statement of Issue (Transfer Out & Issue in Schemes)';
+                headers = ['Stack No.', 'Date', 'Head', 'Commodity', 'Mode / Scheme', 'To Depot / Party', 'RR / RO No.', 'Vehicle No.', 'Bags', 'Weight (Qtls)', 'Moist %'];
+                const list = state.transactions
+                    .filter(t => t.type === 'ISSUE' && inRange(t.date))
+                    .sort((a, b) => compareStackNo(getStackObj(a.stackId)?.stackNo, getStackObj(b.stackId)?.stackNo) || (a.date || '').localeCompare(b.date || ''));
+                rows = list.map(t => [
+                    getStackObj(t.stackId)?.stackNo || '-', t.date, t.head || (t.issueType === 'SCHEME_ISSUE' ? 'Issue in Schemes' : 'Transfer Out'),
+                    getCommodityName(t.commodityId), t.issueType === 'SCHEME_ISSUE' ? (t.scheme || '-') : (t.movementMode || '-'),
+                    t.issueType === 'SCHEME_ISSUE' ? (t.party || '-') : (t.toDepot || '-'), t.refNo || '-', t.vehicleNo || '-',
+                    fmtInt(t.bags), fmtQtls(t.weightQtls), t.moisture !== '' && t.moisture != null ? num(t.moisture).toFixed(2) : '-'
+                ]);
+                footer = ['TOTAL', '', '', '', '', '', '', '', fmtInt(list.reduce((s, t) => s + int(t.bags), 0)), fmtQtls(list.reduce((s, t) => s + num(t.weightQtls), 0)), ''];
+            } else if (type === 'shed_stock') {
+                title = 'Shed-wise Stock Summary (10 Qtls = 1 MT)';
+                headers = ['Shed No.', 'Godown', 'Active Stacks', 'Capacity (MT)', 'Current Bags', 'Current Weight (Qtls)', 'Current Stock (MT)', 'Utilization %'];
+                const shedMap = new Map();
+                positions.forEach(p => {
+                    const key = `${p.shedCode || p.shedName}__${p.godownName}`;
+                    if (!shedMap.has(key)) {
+                        shedMap.set(key, { shedNo: p.shedCode || p.shedName, godownName: p.godownName, stacks: 0, cap: 0, bags: 0, qtls: 0 });
+                    }
+                    const entry = shedMap.get(key);
+                    entry.stacks += 1;
+                    entry.cap += p.capacityMT;
+                    entry.bags += p.currentBags;
+                    entry.qtls += Math.max(0, p.currentWeightQtls);
                 });
-                footer = ['TOTAL', '', '', '', formatNum(tb), formatMT(tc), '', formatQtls(tq), '', '', ''];
-            } else if (rep === 'daily_receipt') {
-                title = 'Daily Statement of Receipt';
-                subtitle = `Period: ${from || 'Start'} to ${to || todayStr()}`;
-                headers = ['Date', 'Head', 'Stack', 'Commodity', 'Source / Agency / Mandi', 'RR / Lot No.', 'Vehicle', 'Bags', 'Weight (Qtls)', 'Moist %'];
-                let tb = 0, tq = 0;
-                rows = state.transactions.filter(t => t.type === 'RECEIPT' && inRange(t.date)).map(t => {
-                    tb += t.bags; tq += t.weightQtls;
-                    const isProc = t.receiptType === 'PROCUREMENT';
-                    return [t.date, isProc ? 'Procurement' : 'Transfer In', sMap[t.stackId]?.stackNo || '-', cMap[t.commodityId]?.name || '-', isProc ? `${t.agency || ''} / ${t.mandi || ''}` : `${t.movementMode || ''} / ${t.fromDepot || ''}`, isProc ? (t.lotNo || '-') : (t.refNo || '-'), t.vehicleNo || '-', formatNum(t.bags), formatQtls(t.weightQtls), t.moisture !== null && t.moisture !== undefined ? t.moisture + '%' : '-'];
+                const shedList = Array.from(shedMap.values()).sort((a, b) => compareStackNo(a.shedNo, b.shedNo));
+                rows = shedList.map(s => {
+                    const mt = s.qtls / 10;
+                    const util = s.cap > 0 ? (mt / s.cap) * 100 : 0;
+                    return [s.shedNo, s.godownName, s.stacks, fmtMT(s.cap), fmtInt(s.bags), fmtQtls(s.qtls), fmtMT(mt), `${util.toFixed(1)}%`];
                 });
-                footer = ['TOTAL', '', '', '', '', '', '', formatNum(tb), formatQtls(tq), ''];
-            } else if (rep === 'daily_issue') {
-                title = 'Daily Statement of Issue';
-                subtitle = `Period: ${from || 'Start'} to ${to || todayStr()}`;
-                headers = ['Date', 'Head', 'Stack', 'Commodity', 'Party / Scheme / Depot', 'RO / RR No.', 'Vehicle', 'Bags', 'Weight (Qtls)', 'Moist %'];
-                let tb = 0, tq = 0;
-                rows = state.transactions.filter(t => t.type === 'ISSUE' && inRange(t.date)).map(t => {
-                    tb += t.bags; tq += t.weightQtls;
-                    const isSch = t.issueType === 'SCHEME_ISSUE';
-                    return [t.date, isSch ? 'Issue in Schemes' : 'Transfer Out', sMap[t.stackId]?.stackNo || '-', cMap[t.commodityId]?.name || '-', isSch ? `${t.party || ''} (${t.scheme || ''})` : `${t.movementMode || ''} ${t.toDepot ? '→ ' + t.toDepot : ''}`, isSch ? (t.roNo || '-') : (t.refNo || '-'), t.vehicleNo || '-', formatNum(t.bags), formatQtls(t.weightQtls), t.moisture !== null && t.moisture !== undefined ? t.moisture + '%' : '-'];
-                });
-                footer = ['TOTAL', '', '', '', '', '', '', formatNum(tb), formatQtls(tq), ''];
-            } else if (rep === 'godown_stock') {
-                title = 'Godown-wise Stock Summary';
-                subtitle = `As on ${todayStr()} (10 Qtls = 1 MT)`;
-                headers = ['Godown', 'Stacks', 'Capacity (MT)', 'Current Bags', 'Current Wt (Qtls)', 'Current Stock (MT)', 'Utilization %'];
-                const byG = {};
-                list.forEach(p => {
-                    if (!byG[p.godownId]) byG[p.godownId] = { name: p.godownName, stacks: 0, cap: 0, bags: 0, qtls: 0 };
-                    byG[p.godownId].stacks++;
-                    byG[p.godownId].cap += p.capacityMT;
-                    byG[p.godownId].bags += p.currentBags;
-                    byG[p.godownId].qtls += Math.max(0, p.currentWeightQtls);
-                });
-                let tc = 0, tb = 0, tq = 0;
-                rows = Object.values(byG).map(g => {
-                    tc += g.cap; tb += g.bags; tq += g.qtls;
-                    const mt = g.qtls / 10;
-                    const u = g.cap > 0 ? ((mt / g.cap) * 100).toFixed(1) + '%' : '0.0%';
-                    return [g.name, g.stacks, formatMT(g.cap), formatNum(g.bags), formatQtls(g.qtls), formatMT(mt), u];
-                });
-                footer = ['TOTAL', list.length, formatMT(tc), formatNum(tb), formatQtls(tq), formatMT(tq / 10), tc > 0 ? (((tq / 10) / tc) * 100).toFixed(1) + '%' : '0.0%'];
-            } else if (rep === 'commodity_balance') {
-                title = 'Commodity-wise Stock Balance';
-                subtitle = `As on ${todayStr()} (10 Qtls = 1 MT)`;
+                const totCap = shedList.reduce((s, x) => s + x.cap, 0);
+                const totBags = shedList.reduce((s, x) => s + x.bags, 0);
+                const totQtls = shedList.reduce((s, x) => s + x.qtls, 0);
+                const totMT = totQtls / 10;
+                footer = ['TOTAL', '', shedList.reduce((s, x) => s + x.stacks, 0), fmtMT(totCap), fmtInt(totBags), fmtQtls(totQtls), fmtMT(totMT), `${totCap > 0 ? ((totMT / totCap) * 100).toFixed(1) : '0.0'}%`];
+            } else if (type === 'commodity_balance') {
+                title = 'Commodity-wise Stock Balance (10 Qtls = 1 MT)';
                 headers = ['Commodity', 'Active Stacks', 'Current Bags', 'Current Weight (Qtls)', 'Current Stock (MT)'];
-                const byC = {};
-                list.filter(p => p.commodityId).forEach(p => {
-                    if (!byC[p.commodityId]) byC[p.commodityId] = { name: p.commodityName, stacks: 0, bags: 0, qtls: 0 };
-                    byC[p.commodityId].stacks++;
-                    byC[p.commodityId].bags += p.currentBags;
-                    byC[p.commodityId].qtls += Math.max(0, p.currentWeightQtls);
+                rows = state.commodities.map(c => {
+                    const cPos = positions.filter(p => p.commodityId === c.id);
+                    const bags = cPos.reduce((s, p) => s + p.currentBags, 0);
+                    const qtls = cPos.reduce((s, p) => s + Math.max(0, p.currentWeightQtls), 0);
+                    return [getCommodityName(c.id), cPos.length, fmtInt(bags), fmtQtls(qtls), fmtMT(qtls / 10)];
                 });
-                let tb = 0, tq = 0;
-                rows = Object.values(byC).map(c => {
-                    tb += c.bags; tq += c.qtls;
-                    return [c.name, c.stacks, formatNum(c.bags), formatQtls(c.qtls), formatMT(c.qtls / 10)];
-                });
-                footer = ['TOTAL', '', formatNum(tb), formatQtls(tq), formatMT(tq / 10)];
-            } else if (rep === 'storage_loss') {
-                title = 'Storage Loss Register (Kill-wise)';
-                subtitle = `Period: ${from || 'Start'} to ${to || todayStr()}`;
-                headers = ['Kill Date', 'Stack No.', 'Commodity', 'AMCR %', 'AMCI %', 'Storage Loss (Qtls)', 'Remarks'];
-                let tot = 0;
-                rows = state.stack_kills.filter(k => k.storageLossQtls > 0 && inRange(k.killDate)).map(k => {
-                    tot += k.storageLossQtls;
-                    return [k.killDate, k.stackNo, k.commodityName || '-', k.amcr != null ? k.amcr.toFixed(2)+'%' : '-', k.amci != null ? k.amci.toFixed(2)+'%' : '-', formatQtls(k.storageLossQtls), k.remarks || '-'];
-                });
-                footer = ['TOTAL', '', '', '', '', formatQtls(tot), ''];
-            } else if (rep === 'storage_gain') {
-                title = 'Storage Gain Register (Kill-wise)';
-                subtitle = `Period: ${from || 'Start'} to ${to || todayStr()}`;
-                headers = ['Kill Date', 'Stack No.', 'Commodity', 'AMCR %', 'AMCI %', 'Storage Gain (Qtls)', 'Remarks'];
-                let tot = 0;
-                rows = state.stack_kills.filter(k => k.storageGainQtls > 0 && inRange(k.killDate)).map(k => {
-                    tot += k.storageGainQtls;
-                    return [k.killDate, k.stackNo, k.commodityName || '-', k.amcr != null ? k.amcr.toFixed(2)+'%' : '-', k.amci != null ? k.amci.toFixed(2)+'%' : '-', formatQtls(k.storageGainQtls), k.remarks || '-'];
-                });
-                footer = ['TOTAL', '', '', '', '', formatQtls(tot), ''];
-            } else if (rep === 'made_up') {
+            } else if (type === 'storage_loss') {
+                title = 'Storage Loss Register (Finalized Kills)';
+                headers = ['Stack No.', 'Kill Date', 'Kill No.', 'Commodity', 'Storage Loss (Qtls)', 'AMCR %', 'AMCI %', 'Remarks'];
+                const list = state.stack_kills
+                    .filter(k => num(k.storageLossQtls) > 0 && inRange(k.killDate))
+                    .sort((a, b) => compareStackNo(a.stackNo, b.stackNo) || (a.killDate || '').localeCompare(b.killDate || ''));
+                rows = list.map(k => [k.stackNo, k.killDate, k.killNo, k.commodityName, fmtQtls(k.storageLossQtls), k.amcr != null ? num(k.amcr).toFixed(2) : '-', k.amci != null ? num(k.amci).toFixed(2) : '-', k.remarks || '-']);
+                footer = ['TOTAL', '', '', '', fmtQtls(list.reduce((s, k) => s + num(k.storageLossQtls), 0)), '', '', ''];
+            } else if (type === 'storage_gain') {
+                title = 'Storage Gain Register (Finalized Kills)';
+                headers = ['Stack No.', 'Kill Date', 'Kill No.', 'Commodity', 'Storage Gain (Qtls)', 'AMCR %', 'AMCI %', 'Remarks'];
+                const list = state.stack_kills
+                    .filter(k => num(k.storageGainQtls) > 0 && inRange(k.killDate))
+                    .sort((a, b) => compareStackNo(a.stackNo, b.stackNo) || (a.killDate || '').localeCompare(b.killDate || ''));
+                rows = list.map(k => [k.stackNo, k.killDate, k.killNo, k.commodityName, fmtQtls(k.storageGainQtls), k.amcr != null ? num(k.amcr).toFixed(2) : '-', k.amci != null ? num(k.amci).toFixed(2) : '-', k.remarks || '-']);
+                footer = ['TOTAL', '', '', '', fmtQtls(list.reduce((s, k) => s + num(k.storageGainQtls), 0)), '', '', ''];
+            } else if (type === 'made_up') {
                 title = 'Made Up Bags Register';
-                subtitle = `Period: ${from || 'Start'} to ${to || todayStr()}`;
-                headers = ['Date', 'Stack No.', 'Source', 'Made Up Bags', 'Remarks'];
-                let tot = 0;
-                state.transactions.filter(t => t.type === 'MADE_UP' && inRange(t.date)).forEach(t => {
-                    tot += t.bags;
-                    rows.push([t.date, sMap[t.stackId]?.stackNo || '-', 'During Issue', formatNum(t.bags), t.remarks || '-']);
-                });
-                state.stack_kills.filter(k => k.madeUpBags > 0 && inRange(k.killDate)).forEach(k => {
-                    tot += k.madeUpBags;
-                    rows.push([k.killDate, k.stackNo, 'At Stack Kill', formatNum(k.madeUpBags), k.remarks || '-']);
-                });
-                footer = ['TOTAL', '', '', formatNum(tot), ''];
-            } else if (rep === 'moisture') {
+                headers = ['Stack No.', 'Date', 'Source', 'Commodity', 'Made Up Bags', 'Remarks'];
+                const fromTx = state.transactions.filter(t => t.type === 'MADE_UP' && inRange(t.date)).map(t => ({ stackNo: getStackObj(t.stackId)?.stackNo || '-', date: t.date, source: 'Issue Pop-Out', comm: getCommodityName(t.commodityId), bags: int(t.bags), remarks: t.remarks || '-' }));
+                const fromKill = state.stack_kills.filter(k => int(k.madeUpBags) > 0 && inRange(k.killDate)).map(k => ({ stackNo: k.stackNo, date: k.killDate, source: `Kill (${k.killNo})`, comm: k.commodityName, bags: int(k.madeUpBags), remarks: k.remarks || '-' }));
+                const combined = [...fromTx, ...fromKill].sort((a, b) => compareStackNo(a.stackNo, b.stackNo) || (a.date || '').localeCompare(b.date || ''));
+                rows = combined.map(x => [x.stackNo, x.date, x.source, x.comm, fmtInt(x.bags), x.remarks]);
+                footer = ['TOTAL', '', '', '', fmtInt(combined.reduce((s, x) => s + x.bags, 0)), ''];
+            } else if (type === 'moisture') {
                 title = 'Moisture Register (Stack-wise AMCR / AMCI)';
-                subtitle = `As on ${todayStr()}`;
-                headers = ['Stack No.', 'Commodity', 'Status', 'AMCR (Receipt Avg %)', 'AMCI (Issue Avg %)', 'Diff (AMCR - AMCI)'];
-                rows = list.map(p => {
-                    const diff = (p.amcr !== null && p.amci !== null) ? (p.amcr - p.amci).toFixed(2) + '%' : '-';
-                    return [p.stackNo, p.commodityName || '-', p.status, p.amcr !== null ? p.amcr.toFixed(2)+'%' : '-', p.amci !== null ? p.amci.toFixed(2)+'%' : '-', diff];
-                });
-            } else if (rep === 'stock_ledger') {
+                headers = ['Stack No.', 'Godown / Shed', 'Commodity', 'Status', 'AMCR % (Receipt Avg)', 'AMCI % (Issue Avg)'];
+                rows = positions.map(p => [p.stackNo, `${p.godownName} / ${p.shedName}`, p.commodityName, p.stackStatus, p.amcr !== null ? p.amcr.toFixed(2) : '-', p.amci !== null ? p.amci.toFixed(2) : '-']);
+            } else if (type === 'stock_ledger') {
                 title = 'Complete Stack Ledger';
-                subtitle = `Period: ${from || 'Start'} to ${to || todayStr()}`;
-                headers = ['Date', 'Stack', 'Transaction Type', 'Commodity', 'Bags In', 'Wt In (Qtls)', 'Bags Out', 'Wt Out (Qtls)'];
-                const all = [];
-                state.opening_balances.filter(o => inRange(o.date)).forEach(o => all.push({ date: o.date, stack: sMap[o.stackId]?.stackNo || '-', type: 'OPENING', comm: cMap[o.commodityId]?.name || '-', bi: o.bags, wi: o.weightQtls, bo: 0, wo: 0 }));
-                state.transactions.filter(t => inRange(t.date)).forEach(t => {
-                    const label = t.type === 'RECEIPT' ? (t.receiptType === 'PROCUREMENT' ? 'PROCUREMENT' : 'TRANSFER IN')
-                        : t.type === 'ISSUE' ? (t.issueType === 'SCHEME_ISSUE' ? 'SCHEME ISSUE' : 'TRANSFER OUT')
-                        : 'MADE UP BAGS';
-                    const isIn = t.type !== 'ISSUE';
-                    all.push({ date: t.date, stack: sMap[t.stackId]?.stackNo || '-', type: label, comm: cMap[t.commodityId]?.name || '-', bi: isIn ? t.bags : 0, wi: isIn ? t.weightQtls : 0, bo: !isIn ? t.bags : 0, wo: !isIn ? t.weightQtls : 0 });
-                });
-                state.stack_kills.filter(k => inRange(k.killDate)).forEach(k => {
-                    if (k.storageLossQtls > 0) all.push({ date: k.killDate, stack: k.stackNo, type: 'STORAGE LOSS', comm: k.commodityName || '-', bi: 0, wi: 0, bo: 0, wo: k.storageLossQtls });
-                    if (k.storageGainQtls > 0) all.push({ date: k.killDate, stack: k.stackNo, type: 'STORAGE GAIN', comm: k.commodityName || '-', bi: 0, wi: k.storageGainQtls, bo: 0, wo: 0 });
-                });
-                all.sort((a, b) => a.date.localeCompare(b.date));
-                rows = all.map(x => [x.date, x.stack, x.type, x.comm, formatNum(x.bi), formatQtls(x.wi), formatNum(x.bo), formatQtls(x.wo)]);
+                headers = ['Stack No.', 'Date', 'Type / Head', 'Commodity', 'Ref / Details', 'Bags In', 'Wt In (Qtls)', 'Bags Out', 'Wt Out (Qtls)'];
+                const all = [
+                    ...state.opening_balances.map(o => ({ date: o.date || '', stack: getStackObj(o.stackId)?.stackNo || '-', head: 'OPENING', comm: getCommodityName(o.commodityId), ref: 'Opening Excel', bi: int(o.bags), wi: num(o.weightQtls), bo: 0, wo: 0 })),
+                    ...state.transactions.map(t => ({
+                        date: t.date || '', stack: getStackObj(t.stackId)?.stackNo || '-', head: t.head || t.type, comm: getCommodityName(t.commodityId),
+                        ref: t.refNo || t.remarks || '-',
+                        bi: (t.type === 'RECEIPT' || t.type === 'MADE_UP') ? int(t.bags) : 0,
+                        wi: t.type === 'RECEIPT' ? num(t.weightQtls) : 0,
+                        bo: t.type === 'ISSUE' ? int(t.bags) : 0,
+                        wo: t.type === 'ISSUE' ? num(t.weightQtls) : 0
+                    })),
+                    ...state.stack_kills.map(k => ({
+                        date: k.killDate || '', stack: k.stackNo, head: num(k.storageLossQtls) > 0 ? 'STORAGE LOSS' : num(k.storageGainQtls) > 0 ? 'STORAGE GAIN' : 'STACK KILL',
+                        comm: k.commodityName, ref: k.killNo,
+                        bi: int(k.madeUpBags), wi: num(k.storageGainQtls), bo: 0, wo: num(k.storageLossQtls)
+                    }))
+                ].filter(r => inRange(r.date)).sort((a, b) => compareStackNo(a.stack, b.stack) || (a.date || '').localeCompare(b.date || ''));
+                rows = all.map(r => [r.stack, r.date, r.head, r.comm, r.ref, fmtInt(r.bi), fmtQtls(r.wi), fmtInt(r.bo), fmtQtls(r.wo)]);
             }
 
             state.lastReportData = { title, headers, rows, footer };
             setText('report-title', title);
-            setText('report-subtitle', subtitle);
-            $('report-thead').innerHTML = `<tr>${headers.map(h => `<th class="px-4 py-3">${h}</th>`).join('')}</tr>`;
+            setText('report-subtitle', `Generated on ${todayStr()} ${from || to ? `• Period: ${from || 'Start'} to ${to || 'Today'}` : ''}`);
+            $('report-thead').innerHTML = `<tr>${headers.map(h => `<th class="px-3 py-2.5 whitespace-nowrap">${h}</th>`).join('')}</tr>`;
             $('report-tbody').innerHTML = rows.length
-                ? rows.map(r => `<tr class="hover:bg-slate-50">${r.map(c => `<td class="px-4 py-2.5">${c}</td>`).join('')}</tr>`).join('')
-                : `<tr><td colspan="${headers.length}" class="px-4 py-6 text-center text-slate-400">No data available for selected filters.</td></tr>`;
-            $('report-tfoot').innerHTML = footer.length ? `<tr>${footer.map(c => `<td class="px-4 py-2.5">${c}</td>`).join('')}</tr>` : '';
+                ? rows.map(r => `<tr class="hover:bg-slate-50">${r.map(c => `<td class="px-3 py-2 whitespace-nowrap">${c}</td>`).join('')}</tr>`).join('')
+                : `<tr><td colspan="${headers.length}" class="px-4 py-6 text-center text-slate-400">No records match the selected criteria.</td></tr>`;
+            $('report-tfoot').innerHTML = footer.length ? `<tr>${footer.map(c => `<td class="px-3 py-2.5 whitespace-nowrap">${c}</td>`).join('')}</tr>` : '';
         };
 
         window.exportReportCSV = () => {
@@ -2271,6 +2642,101 @@
             a.download = `${title.replace(/\s+/g, '_')}_${todayStr()}.csv`;
             a.click();
             URL.revokeObjectURL(url);
+        };
+
+        // ---------- TAB 6: USER MANAGEMENT (ADMIN ONLY) ----------
+        window.createStaffUser = async (e) => {
+            e.preventDefault();
+            if (!isCurrentUserAdmin()) {
+                showToast('Only Admin can create staff accounts.', 'error');
+                return;
+            }
+            const rawEmpId = $('uf-emp-id').value.trim();
+            const employeeId = rawEmpId.replace(/\s+/g, '');
+            const fullName = $('uf-name').value.trim();
+            const role = $('uf-role').value;
+            const depot = $('uf-depot').value.trim();
+            const password = $('uf-password').value;
+
+            if (!employeeId || !fullName || password.length < 6) {
+                showToast('Employee ID, Full Name, and Password (min 6 chars) are required.', 'error');
+                return;
+            }
+            const internalEmail = normalizeLoginIdentifier(employeeId);
+            if (!internalEmail) {
+                showToast('Please enter a valid Employee ID or Number.', 'error');
+                return;
+            }
+            if (state.users.some(u => (u.employeeId || '').toLowerCase() === employeeId.toLowerCase())) {
+                showToast(`Employee ID "${employeeId}" already exists!`, 'error');
+                return;
+            }
+
+            const btn = $('uf-submit-btn');
+            btn.disabled = true;
+            try {
+                if (!state.demoMode) {
+                    const secAuth = getSecondaryAuth();
+                    await createUserWithEmailAndPassword(secAuth, internalEmail, password);
+                    await signOut(secAuth);
+                }
+                await dbAdd('users', {
+                    employeeId,
+                    internalEmail,
+                    fullName,
+                    role,
+                    depot,
+                    status: 'ACTIVE',
+                    createdBy: state.user?.email || ADMIN_EMAIL
+                });
+                $('user-create-form').reset();
+                showToast(`Staff account created! Login ID: ${employeeId}`);
+            } catch (err) {
+                let msg = err.message;
+                if (err.code === 'auth/email-already-in-use') {
+                    msg = `An account for Employee ID "${employeeId}" already exists in Firebase Auth.`;
+                } else if (err.code === 'auth/weak-password') {
+                    msg = 'Password must be at least 6 characters long.';
+                }
+                showToast(msg, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        };
+
+        function renderUsersTable() {
+            const tbody = $('users-tbody');
+            if (!tbody) return;
+            setText('users-count', `${state.users.length} users`);
+            tbody.innerHTML = state.users.length ? state.users.map(u => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-2.5 font-bold text-slate-900">${u.employeeId}</td>
+                    <td class="px-4 py-2.5 font-medium text-slate-800">${u.fullName}</td>
+                    <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">${u.role || 'Executive'}</span></td>
+                    <td class="px-4 py-2.5 text-slate-600">${u.depot || '-'}</td>
+                    <td class="px-4 py-2.5">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${u.status === 'INACTIVE' ? 'bg-slate-100 text-slate-500' : 'bg-emerald-100 text-emerald-700'}">${u.status || 'ACTIVE'}</span>
+                    </td>
+                    <td class="px-4 py-2.5 text-center space-x-2">
+                        <button onclick="toggleUserStatus('${u.id}', '${u.status || 'ACTIVE'}')" class="text-indigo-600 hover:underline text-[11px] font-semibold">
+                            ${u.status === 'INACTIVE' ? 'Activate' : 'Deactivate'}
+                        </button>
+                        <button onclick="deleteUserProfile('${u.id}')" class="text-rose-600 hover:underline text-[11px] font-semibold">Remove</button>
+                    </td>
+                </tr>`).join('') : `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">No staff accounts created yet. Use the form above to add users by Employee ID.</td></tr>`;
+        }
+
+        window.toggleUserStatus = async (id, current) => {
+            const next = current === 'INACTIVE' ? 'ACTIVE' : 'INACTIVE';
+            await dbUpdate('users', id, { status: next });
+            showToast(`User status updated to ${next}.`);
+        };
+
+        window.deleteUserProfile = (id) => {
+            openConfirm('Remove Staff Profile', 'Remove this user from the staff directory? (To revoke Firebase Auth permanently, also delete the user in Firebase Console → Authentication.)', async () => {
+                await dbDelete('users', id);
+                showToast('Staff profile removed.');
+            });
         };
 
         // Initialize Icons on load
