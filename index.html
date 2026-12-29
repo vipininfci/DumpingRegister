@@ -541,7 +541,7 @@
           <div class="flex flex-wrap items-end justify-between gap-4">
             <div>
               <h2 class="text-base font-bold text-slate-800">Date-Range Report &amp; Summary Generator</h2>
-              <p class="text-xs text-slate-500">Filter records between two Dumping Dates. Click any table header below to collapse or expand it.</p>
+              <p class="text-xs text-slate-500">Accepted/Rejected lots filter by <b>Analysis Date</b>; pending lots filter by <b>Dumping Date</b>. Click any table header to collapse or expand.</p>
             </div>
 
             <div class="flex flex-wrap items-end gap-3">
@@ -878,12 +878,12 @@
     // 2. PASTE YOUR FIREBASE WEB APP CONFIG KEYS BELOW
     // =========================================================================
     const CUSTOM_FIREBASE_CONFIG = {
-	  apiKey: "AIzaSyALg-OIy8sPgEgCFefP2Dg5EAanJHWUnA0",
-	  authDomain: "dumpreg-9d111.firebaseapp.com",
-	  projectId: "dumpreg-9d111",
-	  storageBucket: "dumpreg-9d111.firebasestorage.app",
-	  messagingSenderId: "28312496342",
-	  appId: "1:28312496342:web:2e4360dddf471f7b740177"
+      apiKey: "AIzaSyALg-OIy8sPgEgCFefP2Dg5EAanJHWUnA0",
+      authDomain: "dumpreg-9d111.firebaseapp.com",
+      projectId: "dumpreg-9d111",
+      storageBucket: "dumpreg-9d111.firebasestorage.app",
+      messagingSenderId: "28312496342",
+      appId: "1:28312496342:web:2e4360dddf471f7b740177"
     };
 
     const GUNNY_CROPS_ORDER = [
@@ -1834,7 +1834,11 @@
       const toDate = document.getElementById("reportToDate").value;
 
       return window.appState.entries.filter(e => {
-        const refDate = e.dumpingDate || (e.createdAt ? e.createdAt.split("T")[0] : "");
+        const isDecided = e.qcResult === "Accepted" || e.qcResult === "Rejected";
+        const refDate = isDecided
+          ? (e.analysisDate || "")
+          : (e.dumpingDate || (e.createdAt ? e.createdAt.split("T")[0] : ""));
+
         if (fromDate && (!refDate || refDate < fromDate)) return false;
         if (toDate && (!refDate || refDate > toDate)) return false;
 
